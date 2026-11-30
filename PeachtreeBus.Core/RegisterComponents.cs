@@ -54,7 +54,7 @@ public class RegisterComponents(IRegistrationProvider provider)
         provider.RegisterSingleton<IMeters, Meters>();
         provider.RegisterSingleton<IAlwaysRunTracker, AlwaysRunTracker>();
         provider.RegisterScoped<IShareObjectsBetweenScopes, ShareObjectsBetweenScopes>();
-        provider.RegisterSingleton<IDapperTypesHandler, DapperTypesHandler>();
+        provider.RegisterSingleton<ISqlMapper, SqlMapper>();
         provider.RegisterScoped<IDapperMethods, DapperMethods>();
         provider.RegisterSingleton<IProvideDbConnectionString, ProvideDbConnectionString>();
         provider.RegisterSingleton<IRunStartupTasks, RunStarupTasks>();

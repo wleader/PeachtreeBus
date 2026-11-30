@@ -41,7 +41,7 @@ public class SubscriberIdException(string message) : PeachtreeBusException(messa
 
 public static class SubscriberIdExtensions
 {
-    public static SubscriberId RequreValid(this SubscriberId subscriberId)
+    public static SubscriberId RequireValid(this SubscriberId subscriberId)
     {
         SubscriberIdException.ThrowIfInvalid(subscriberId.Value);
         return subscriberId;

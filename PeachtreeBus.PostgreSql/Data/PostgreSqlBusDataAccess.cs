@@ -272,13 +272,13 @@ public class PostgreSqlBusDataAccess(
             (
                 SELECT id, saga_id, key, data, meta_data, FALSE as blocked 
                 FROM {0}.{1}_sagadata
-                WHERE key = "key"
+                WHERE key = @Key
                 FOR UPDATE SKIP LOCKED
             ), fallback_blocked as
             (
                 SELECT id, saga_id, key, data, meta_data, TRUE as blocked 
                 FROM {0}.{1}_sagadata
-                WHERE key = "key"
+                WHERE key = @Key
             )
             SELECT id, saga_id, key, data, meta_data, blocked FROM not_blocked
             UNION ALL

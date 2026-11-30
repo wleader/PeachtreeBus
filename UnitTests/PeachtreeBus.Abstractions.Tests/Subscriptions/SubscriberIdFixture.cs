@@ -27,14 +27,14 @@ public class SubscriberIdFixture
     public void Given_Invalid_When_RequireValid_Then_Throws()
     {
         Assert.ThrowsExactly<SubscriberIdException>(
-            () => SubscriberId.Invalid.RequreValid());
+            () => SubscriberId.Invalid.RequireValid());
     }
 
     [TestMethod]
     public void Given_Valid_When_RequireValid_Then_Returns()
     {
         var expected = SubscriberId.New();
-        var actual = expected.RequreValid();
+        var actual = expected.RequireValid();
         Assert.AreEqual(expected, actual);
     }
 }

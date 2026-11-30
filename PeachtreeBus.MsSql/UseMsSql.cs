@@ -11,5 +11,6 @@ public class UseMsSql : IRegisterBusDataAccess
         provider.RegisterScoped<MsSqlSharedDatabase, MsSqlSharedDatabase>();
         provider.RegisterScoped<ISqlConnectionFactory, SqlConnectionFactory>();
         provider.RegisterScoped<ISharedDatabaseFactory, MsSqlSharedDatabaseFactory>();
+        provider.RegisterScoped<IDapperTypesHandler, MsSqlDapperTypesHandler>();
     }
 }

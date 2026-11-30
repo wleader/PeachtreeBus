@@ -68,7 +68,7 @@ public abstract class BaseRegisterComponentsFixture<TContainer>
         AssertService<IMeters>();
         AssertService<IAlwaysRunTracker>();
         AssertService<IShareObjectsBetweenScopes>();
-        AssertService<IDapperTypesHandler>();
+        AssertService<ISqlMapper>();
         AssertService<IBusDataAccess>();
         AssertService<IProvideDbConnectionString>();
         AssertService<IRunStartupTasks>();

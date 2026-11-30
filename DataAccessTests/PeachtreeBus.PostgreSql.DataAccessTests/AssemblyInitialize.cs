@@ -30,6 +30,7 @@ public static class AssemblyInitialize
             c.AddSingleton<INpgSqlConnectionFactory, NpgSqlConnectionFactory>();
             c.AddSingleton<IProvideDbConnectionString, ProvideDbConnectionString>();
             c.AddScoped<IDapperMethods, DapperMethods>();
+            c.AddSingleton<ISqlMapper, SqlMapper>();
             c.AddSingleton<IDapperTypesHandler, NpgSqlDapperTypesHandler>();
             c.AddSingleton<ISerializer, DefaultSerializer>();
             c.AddTransient<ICircuitBreakerProvider, FakeBreakerProvider>();
@@ -42,7 +43,10 @@ public static class AssemblyInitialize
             c.AddSingleton<IManageTestDatabase, PostgresManageTestDatabase>();
         });
 
-        var initializer =  TestServices.GetService<IInitializeTestDatabase>();
+        // this forced the Dapper Type handlers to get configured.
+        TestServices.GetService<IDapperTypesHandler>().Configure();
+        
+        var initializer = TestServices.GetService<IInitializeTestDatabase>();
         initializer.Initialize();
     }
 }

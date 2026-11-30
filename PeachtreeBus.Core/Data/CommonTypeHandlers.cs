@@ -8,45 +8,7 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace PeachtreeBus.Data;
 
-public interface IDapperTypesHandler
-{
-    bool Configure();
-}
-
-public class DapperTypesHandler(
-    ISerializer serializer)
-    : IDapperTypesHandler
-{
-    private static bool _typeHandlersAdded = false;
-    private static readonly object _lock = new();
-    private readonly ISerializer _serializer = serializer;
-
-    /// <summary>
-    /// Provides Type Converters to Dapper so that Dapper can convert
-    /// our custom data types to SQL data types.
-    /// </summary>
-    public bool Configure()
-    {
-        lock (_lock)
-        {
-            if (_typeHandlersAdded)
-                return true;
-            SqlMapper.AddTypeHandler(new SerializedDataHandler());
-            SqlMapper.AddTypeHandler(new UtcDateTimeHandler());
-            SqlMapper.AddTypeHandler(new SagaKeyHandler());
-            SqlMapper.AddTypeHandler(new IdentityHandler());
-            SqlMapper.AddTypeHandler(new UniqueIdentityHandler());
-            SqlMapper.AddTypeHandler(new SubscriberIdHandler());
-            SqlMapper.AddTypeHandler(new TopicHandler());
-            SqlMapper.AddTypeHandler(new SerializedHandler<Headers>(_serializer));
-            SqlMapper.AddTypeHandler(new SerializedHandler<SagaMetaData>(_serializer));
-            _typeHandlersAdded = true;
-        }
-        return true;
-    }
-}
-
-public abstract class PeachtreeBusTypeHandler<T> : SqlMapper.TypeHandler<T>;
+public abstract class PeachtreeBusTypeHandler<T> : Dapper.SqlMapper.TypeHandler<T>;
 
 public class SerializedDataHandler : PeachtreeBusTypeHandler<SerializedData>
 {
@@ -57,21 +19,6 @@ public class SerializedDataHandler : PeachtreeBusTypeHandler<SerializedData>
     }
 
     public override SerializedData Parse(object value) => new((string)value);
-}
-
-/// <summary>
-/// /// Ensures that DateTimes are always persisted and read as UTC.
-/// </summary>
-public class UtcDateTimeHandler : PeachtreeBusTypeHandler<UtcDateTime>
-{
-    public override void SetValue(IDbDataParameter parameter, UtcDateTime value)
-    {
-        parameter.DbType = DbType.DateTime2;
-        parameter.Value = value.Value;
-    }
-
-    public override UtcDateTime Parse(object value) =>
-        new(DateTime.SpecifyKind((DateTime)value, DateTimeKind.Utc));
 }
 
 public class SagaKeyHandler : PeachtreeBusTypeHandler<SagaKey>
@@ -126,7 +73,7 @@ public class SubscriberIdHandler : PeachtreeBusTypeHandler<SubscriberId>
     public override void SetValue(IDbDataParameter parameter, SubscriberId value)
     {
         parameter.DbType = DbType.Guid;
-        parameter.Value = value.RequreValid().Value;
+        parameter.Value = value.RequireValid().Value;
     }
 }
 

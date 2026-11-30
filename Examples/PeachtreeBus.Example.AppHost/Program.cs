@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using Aspire.Hosting;
+using Aspire.Hosting.ApplicationModel;
 
 namespace PeachtreeBus.Example.AppHost;
 
@@ -14,6 +15,30 @@ public static class Program
         var password = builder
             .AddParameter("sql-password", secret: true);
 
+        BuildMsSqlResources(builder, password);
+
+        BuildPostgreSqlResources(builder);
+
+        builder.Build().Run();
+    }
+
+    private static void BuildPostgreSqlResources(IDistributedApplicationBuilder builder)
+    {
+        var postgresServer = builder
+            .AddPostgres("postgres")
+            .WithInitFiles("../../Databases/PostgreSql/Example/01_CreateDatabase.sql");
+        //.WithDataVolume("peachtreebus-aspire-postgres-data");
+
+        var postgresDatabase = postgresServer
+            .AddDatabase("PeachtreeBusPostgreSql", "peachtreebuspostgresql");
+
+        builder.AddDotnetProject("example-endpoint-postgres",
+                "../PeachtreeBus.Example.PostgreSql/PeachtreeBus.Example.PostgreSql.csproj")
+            .WithReference(postgresDatabase);
+    }
+
+    private static void BuildMsSqlResources(IDistributedApplicationBuilder builder, IResourceBuilder<ParameterResource> password)
+    {
         var msSqlServer = builder
             .AddSqlServer("mssql", password)
             .WithDataVolume("peachtreebus-aspire-mssql-data");
@@ -36,21 +61,5 @@ public static class Program
                 "../PeachtreeBus.Example.MsSql/PeachtreeBus.Example.MsSql.csproj")
             .WithReference(msSqlDatabase)
             .WaitForCompletion(applyDacPac);
-
-        var postgresServer = builder
-            .AddPostgres("postgres")
-            .WithDataVolume("peachtreebus-aspire-postgres-data");
-
-        var postgresDatabase = postgresServer
-            .AddDatabase("PeachtreeBusPostgreSql");
-
-        // todo... initialize the DB?
-        
-        builder.AddDotnetProject("example-endpoint-postgres",
-                "../PeachtreeBus.Example.PostgreSql/PeachtreeBus.Example.PostgreSql.csproj")
-            .WithReference(postgresDatabase)
-            .WithExplicitStart(); // TODO Start the Postgres Endpoint automatically.
-
-        builder.Build().Run();
     }
 }

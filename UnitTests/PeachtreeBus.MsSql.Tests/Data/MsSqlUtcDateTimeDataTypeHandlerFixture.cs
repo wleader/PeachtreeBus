@@ -1,12 +1,13 @@
-﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
-using PeachtreeBus.Data;
-using System;
+﻿using System;
 using System.Data;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using PeachtreeBus.Core.Tests.Data;
+using PeachtreeBus.Data;
 
-namespace PeachtreeBus.Core.Tests.Data;
+namespace PeachtreeBus.MsSql.Tests.Data;
 
 [TestClass]
-public class UtcDateTimeDataTypeHandlerFixture : TypeHandlerFixtureBase<UtcDateTime, UtcDateTimeHandler>
+public class MsSqlUtcDateTimeDataTypeHandlerFixture : TypeHandlerFixtureBase<UtcDateTime, MsSqlUtcDateTimeHandler>
 {
     private DateTime StringToUnspecified(string value) => DateTime.Parse(value);
     private DateTime StringToUtc(string value) => DateTime.SpecifyKind(DateTime.Parse(value), DateTimeKind.Utc);

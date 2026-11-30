@@ -11,7 +11,7 @@ namespace PeachtreeBus.Example;
 
 public abstract class BaseProgram
 {
-    public async Task Run(string[] args)
+    protected async Task Run(string[] args)
     {
         var builder = Host.CreateApplicationBuilder(args);
         builder.ConfigureContainer(
@@ -54,18 +54,17 @@ public abstract class BaseProgram
         // optionally turn on and configure telemetry.
         using var _ = new Telemetry.OpenTelemetryProviders(ServiceName,
             tracerSources: [ActivitySources.Messaging.Name],
-            traceExportOptions: _ =>
+            traceExportOptions: options =>
             {
-                //options.Endpoint = new("https://server.domain.com/v1/meters");
-                //options.Protocol = OpenTelemetry.Exporter.OtlpExportProtocol.HttpProtobuf;
+                options.Endpoint = new("https://server.domain.com/v1/meters");
+                options.Protocol = OpenTelemetry.Exporter.OtlpExportProtocol.HttpProtobuf;
             },
             meterSources: [Meters.Messaging.Name],
-            meterExportOptions: _ =>
+            meterExportOptions: options =>
             {
-                //options.Endpoint = new("https://server.domain.com/v1/meters");
-                //options.Protocol = OpenTelemetry.Exporter.OtlpExportProtocol.HttpProtobuf;
+                options.Endpoint = new("https://server.domain.com/v1/meters");
+                options.Protocol = OpenTelemetry.Exporter.OtlpExportProtocol.HttpProtobuf;
             });
-
 
         await host.RunAsync();
     }

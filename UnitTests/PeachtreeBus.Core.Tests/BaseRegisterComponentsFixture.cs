@@ -78,7 +78,7 @@ public class BaseRegisterComponentsFixture
         VerifySingletonRegistered<IMeters, Meters>();
         VerifySingletonRegistered<IAlwaysRunTracker, AlwaysRunTracker>();
         VerifyScopedRegistered<IShareObjectsBetweenScopes, ShareObjectsBetweenScopes>();
-        VerifySingletonRegistered<IDapperTypesHandler, DapperTypesHandler>();
+        VerifySingletonRegistered<ISqlMapper, SqlMapper>();
         VerifyScopedRegistered<IDapperMethods, DapperMethods>();
         VerifySingletonRegistered<IProvideDbConnectionString, ProvideDbConnectionString>();
         VerifySingletonRegistered<IRunStartupTasks, RunStarupTasks>();

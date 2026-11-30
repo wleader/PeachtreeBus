@@ -30,7 +30,8 @@ public static class AssemblyInitialize
             c.AddSingleton<ISqlConnectionFactory, SqlConnectionFactory>();
             c.AddSingleton<IProvideDbConnectionString, ProvideDbConnectionString>();
             c.AddScoped<IDapperMethods, DapperMethods>();
-            c.AddSingleton<IDapperTypesHandler, DapperTypesHandler>();
+            c.AddSingleton<ISqlMapper, SqlMapper>();
+            c.AddSingleton<IDapperTypesHandler, MsSqlDapperTypesHandler>();
             c.AddSingleton<ISerializer, DefaultSerializer>();
             c.AddTransient<ICircuitBreakerProvider, FakeBreakerProvider>();
             c.AddTransient<ITestDataAccess, MsSqlTestDataAccess>();
@@ -40,6 +41,9 @@ public static class AssemblyInitialize
             c.AddSingleton<IMsSqlTestSettings, MsSqlTestSettings>();
             c.AddTransient<ITestSettings>(sp => sp.GetRequiredService<IMsSqlTestSettings>());
         });
+        
+        // This forces the Dapper Type Handlers to get registered.
+        TestServices.GetService<IDapperTypesHandler>().Configure();
         
         var initializer =  TestServices.GetService<IInitializeTestDatabase>();
         initializer.Initialize();

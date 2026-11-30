@@ -11,5 +11,6 @@ public class UsePostgres : IRegisterBusDataAccess
         provider.RegisterScoped<ISharedDatabase, NpgSqlSharedDatabase>();
         provider.RegisterScoped<INpgSqlConnectionFactory, NpgSqlConnectionFactory>();
         provider.RegisterScoped<ISharedDatabaseFactory, NpgSqlSharedDatabaseFactory>();
+        provider.RegisterSingleton<IDapperTypesHandler, NpgSqlDapperTypesHandler>();
     }
 }
