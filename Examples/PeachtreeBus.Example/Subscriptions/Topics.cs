@@ -1,6 +1,6 @@
 ﻿using PeachtreeBus.Subscriptions;
 
-namespace PeachtreeBus.Example.Subsciptions
+namespace PeachtreeBus.Example.Subscriptions
 {
     public static class Topics
     {

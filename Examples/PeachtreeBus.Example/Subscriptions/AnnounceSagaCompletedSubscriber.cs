@@ -1,9 +1,9 @@
-﻿using Microsoft.Extensions.Logging;
+﻿using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
 using PeachtreeBus.Example.Messages;
 using PeachtreeBus.Subscriptions;
-using System.Threading.Tasks;
 
-namespace PeachtreeBus.Example.Subsciptions
+namespace PeachtreeBus.Example.Subscriptions
 {
     /// <summary>
     /// An example of handling a subscribed message.

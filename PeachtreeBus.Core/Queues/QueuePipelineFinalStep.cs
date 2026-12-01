@@ -63,7 +63,7 @@ namespace PeachtreeBus.Queues
 
             if (handlerCount < 1)
             {
-                // sanity check that the Depenency Injection container found at least one handler.
+                // sanity check that the Dependency Injection container found at least one handler.
                 // we shouldn't process a message that has no handlers.
                 throw new QueueMessageNoHandlerException(
                     context.MessageId,
@@ -101,7 +101,7 @@ namespace PeachtreeBus.Queues
                 {
                     // Its possible that a message was sent when the saga was still active,
                     // or as a time delayed message, but by the time the message was handled,
-                    // the saga completed. Its actually normal for that to happen, so an exception
+                    // the saga completed. It's actually normal for that to happen, so an exception
                     // would be a false positive. Likewise writing a warning would also be a false
                     // positive. This code is assuming that the user knows that they completed the
                     // saga, or if they send a message before starting, that they will discover 

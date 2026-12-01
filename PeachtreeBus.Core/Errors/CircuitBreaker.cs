@@ -15,7 +15,7 @@ public enum CircuitBreakerState
 
 public interface ICircuitBreaker
 {
-    CircuitBreakerConfiguraton Configuration { get; }
+    CircuitBreakerConfiguration Configuration { get; }
     Task Guard(Func<CancellationToken, Task> asyncAction, CancellationToken cancellationToken);
     Task<T> Guard<T>(Func<CancellationToken, Task<T>> asyncFunction, CancellationToken cancellationToken);
     Task Guard(Func<Task> asyncAction);
@@ -42,11 +42,11 @@ public class CircuitBreaker(
     IDelayFactory delayFactory,
     ILogger<CircuitBreaker> log,
     ISystemClock clock,
-    CircuitBreakerConfiguraton configuration) : ICircuitBreaker
+    CircuitBreakerConfiguration configuration) : ICircuitBreaker
 {
     private DateTime ArmedAt;
 
-    public CircuitBreakerConfiguraton Configuration { get; } = configuration;
+    public CircuitBreakerConfiguration Configuration { get; } = configuration;
 
     private volatile CircuitBreakerState _state = CircuitBreakerState.Clear;
     public CircuitBreakerState State => _state;

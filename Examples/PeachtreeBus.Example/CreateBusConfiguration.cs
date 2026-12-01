@@ -1,6 +1,6 @@
-﻿using PeachtreeBus.Example.Subsciptions;
-using PeachtreeBus.Subscriptions;
+﻿using PeachtreeBus.Subscriptions;
 using System;
+using PeachtreeBus.Example.Subscriptions;
 
 namespace PeachtreeBus.Example;
 

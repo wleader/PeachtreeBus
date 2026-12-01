@@ -7,7 +7,7 @@ A Message Bus Library
 The Dependency Injection Scopes Release
 
 Changes:
-* IWrappedScope and IWrappedScopeFactory have been replaces with IScopeFactory, IServiceProviderAccessor and IServiceProvider. This may cause upgrading users to have to make some code changes if they were using these interfaces.
+* IWrappedScope and IWrappedScopeFactory have been replaced with IScopeFactory, IServiceProviderAccessor and IServiceProvider. This may cause upgrading users to have to make some code changes if they were using these interfaces.
 * Some project Restructuring. The SimpleInjector and MicrosoftDependencyInjection packages have been reworked to better share code and tests, though this should be mostly transparent to users.
 * Unit Test projects and Example Projects have been moved into sub folders.
 * Enhancements to The Task Management System (mostly making the code easier to unit test.)
@@ -42,14 +42,14 @@ Oh-Baby! this is a big one. I feel bad for anyone upgrading from 0.10.5.(which a
 * The library now targets .NET 8.0. Older versions, and .NET Standard 2.1 are no longer targeted.
 * Publishing subscribed messages is now a single database operation and is much faster.
 * Subscription 'Category' has been renamed to 'Topic'. This a more common terminology. 
-* There is a new configuration scheme in place. Users of the library now create a new PeachtreeBus.BusConfiguation object to configure everything. 
+* There is a new configuration scheme in place. Users of the library now create a new PeachtreeBus.BusConfiguration object to configure everything.
 * Contexts all have interfaces now.
 * Outgoing messages now have support for Pipelines allowing running custom code before or after messages are sent.
 * Anything that user code should have to reference has been moved into the PeachtreeBus.Abstractions assembly/package. This allows writing code that interacts with PeachtreeBus, but without creating a dependency on the Core Library, and its dependencies.
 * Messages now have 'UserHeaders', which is really just a System.Collections.Generic.Dictionary<string,string> that is saved in the message headers. 
 * Support for Telemetry systems via System.Diagnostics.Tracing, and System.Diagnostics.Metrics. This means that if you create a listener for the Tracing and Metrics sources, you can collect and direct this data. The Example application has code that can set up an OpenTelemetry Exporter. The names for spans and metrics attempts to follow established conventions for messaging platforms.
 * Telemetry Context Propagation means that when one message causes another message, those messages will be automatically linked in Telemetry data. You can control this by specifying a new Conversation when sending or publishing.
-* The Topic is now part of the subscribed message tables. This is used for setting attributes in received message telemetry, but its also just nicer to look at when peeking at the tables directly.
+* The Topic is now part of the subscribed message tables. This is used for setting attributes in received message telemetry, but it's also just nicer to look at when peeking at the tables directly.
 * DataAccess activity tracing can be used to measure and observe the performance of SQL Server activities from PeachtreeBus.
 * Sagas have a MetaData column in the Saga Data tables. Currently, this just contains the time the Saga instance was created and the last time a message was handled. It does not affect message processing, but may be useful when investigating if a defect in a user's saga code causes the saga to never complete and delete the row in the saga data table.
 * Like previous releases, more and better test coverage.

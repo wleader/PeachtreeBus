@@ -2,7 +2,7 @@
 
 namespace PeachtreeBus.Errors;
 
-public class CircuitBreakerConfiguraton
+public class CircuitBreakerConfiguration
 {
     /// <summary>
     /// A Name for the breaker that can be logged.
@@ -30,16 +30,16 @@ public class CircuitBreakerConfiguraton
 
 public interface ICircuitBreakerConfigurationProvider
 {
-    CircuitBreakerConfiguraton Get(BreakerKey key);
+    CircuitBreakerConfiguration Get(BreakerKey key);
 }
 
 public class CircuitBreakerConfigurationProvider(
     IBusConfiguration busConfiguration)
     : ICircuitBreakerConfigurationProvider
 {
-    private BreakerKey _busDatabaseConnectionKey = new(BreakerType.DatabaseConnection, busConfiguration.ConnectionString);
+    private readonly BreakerKey _busDatabaseConnectionKey = new(BreakerType.DatabaseConnection, busConfiguration.ConnectionString);
 
-    private readonly CircuitBreakerConfiguraton BusDatabaseConnectionBreakerConfiguration = new()
+    private readonly CircuitBreakerConfiguration _busDatabaseConnectionBreakerConfiguration = new()
     {
         FriendlyName = "Bus Database Connection",
         ArmedDelay = TimeSpan.FromSeconds(5),
@@ -47,7 +47,7 @@ public class CircuitBreakerConfigurationProvider(
         TimeToFaulted = TimeSpan.FromSeconds(30),
     };
 
-    private readonly CircuitBreakerConfiguraton DefaultBreakerConfiguration = new()
+    private readonly CircuitBreakerConfiguration _defaultBreakerConfiguration = new()
     {
         FriendlyName = "Default Breaker",
         ArmedDelay = TimeSpan.FromSeconds(1),
@@ -55,8 +55,8 @@ public class CircuitBreakerConfigurationProvider(
         TimeToFaulted = TimeSpan.FromSeconds(30),
     };
 
-    public CircuitBreakerConfiguraton Get(BreakerKey key) =>
+    public CircuitBreakerConfiguration Get(BreakerKey key) =>
         key == _busDatabaseConnectionKey
-            ? BusDatabaseConnectionBreakerConfiguration
-            : DefaultBreakerConfiguration;
+            ? _busDatabaseConnectionBreakerConfiguration
+            : _defaultBreakerConfiguration;
 }

@@ -68,7 +68,7 @@ namespace PeachtreeBus.Subscriptions
 
             if (handlerCount < 1)
             {
-                // sanity check that the Depenency Injection container found at least one handler.
+                // sanity check that the Dependency Injection container found at least one handler.
                 // we shouldn't process a message that has no handlers.
                 throw new SubscribedMessageNoHandlerException(context.Data.MessageId,
                     context.SubscriberId,

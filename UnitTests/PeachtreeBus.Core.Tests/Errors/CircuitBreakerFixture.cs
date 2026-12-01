@@ -18,7 +18,7 @@ public class CircuitBreakerFixture
     private readonly Mock<IDelayFactory> _delayFactory = new();
     private readonly FakeClock _clock = new();
 
-    private readonly CircuitBreakerConfiguraton _config =
+    private readonly CircuitBreakerConfiguration _config =
         new()
         {
             FriendlyName = "Default Breaker",

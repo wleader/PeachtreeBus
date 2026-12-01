@@ -11,7 +11,7 @@ namespace PeachtreeBus.Core.Tests.Fakes;
 
 public class FakeBreaker : ICircuitBreaker
 {
-    public CircuitBreakerConfiguraton Configuration => throw new NotImplementedException();
+    public CircuitBreakerConfiguration Configuration => throw new NotImplementedException();
     public CircuitBreakerState State => throw new NotImplementedException();
     public Task Guard(Func<CancellationToken, Task> asyncAction, CancellationToken cancellationToken) => throw new NotImplementedException();
     public Task<T> Guard<T>(Func<CancellationToken, Task<T>> asyncFunction, CancellationToken cancellationToken) => throw new NotImplementedException();
