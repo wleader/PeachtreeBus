@@ -3,4 +3,8 @@
         <RootNamespace>PeachtreeBus</RootNamespace>
         <IsPackable>true</IsPackable>
     </PropertyGroup>
+    <ItemGroup>
+        <None Update="README.md" Pack="true" PackagePath="\" />
+        <None Include="..\icon.png" Pack="true" PackagePath="\" />
+    </ItemGroup>
 </Project>

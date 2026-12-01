@@ -23,6 +23,11 @@
     </ItemGroup>
 
     <ItemGroup>
+        <None Update="README.md" Pack="true" PackagePath="\" />
+        <None Include="..\icon.png" Pack="true" PackagePath="\" />
+    </ItemGroup>
+
+    <ItemGroup>
         <!-- if this is not here, the source generator won't see it.-->
         <AdditionalFiles Include="LogMessages.xml"/>
     </ItemGroup>

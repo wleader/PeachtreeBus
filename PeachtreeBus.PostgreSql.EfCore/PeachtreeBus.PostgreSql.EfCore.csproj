@@ -10,4 +10,8 @@
         <ProjectReference Include="..\PeachtreeBus.DatabaseSharing\PeachtreeBus.DatabaseSharing.csproj" />
         <ProjectReference Include="..\PeachtreeBus.PostgreSql\PeachtreeBus.PostgreSql.csproj" />
     </ItemGroup>
+    <ItemGroup>
+        <None Update="README.md" Pack="true" PackagePath="\" />
+        <None Include="..\icon.png" Pack="true" PackagePath="\" />
+    </ItemGroup>
 </Project>

@@ -9,4 +9,8 @@
     <ItemGroup>
       <ProjectReference Include="..\PeachtreeBus.MsSql\PeachtreeBus.MsSql.csproj" />
     </ItemGroup>
+    <ItemGroup>
+        <None Update="README.md" Pack="true" PackagePath="\" />
+        <None Include="..\icon.png" Pack="true" PackagePath="\" />
+    </ItemGroup>
 </Project>
