@@ -88,7 +88,7 @@ internal class Program
 
         // Get the Shared Database Object
         // The container will return the same object that the QueueWriter will use.
-        var sharedDb = accessor.GetRequiredService<ISqlSharedDatabase>();
+        var sharedDb = accessor.GetRequiredService<IMsSqlSharedDatabase>();
         // Replace the connection.
         sharedDb.SetExternallyManagedConnection(connection, transaction);
 

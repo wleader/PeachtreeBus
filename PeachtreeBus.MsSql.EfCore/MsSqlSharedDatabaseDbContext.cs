@@ -11,9 +11,9 @@ namespace PeachtreeBus.MsSql.EfCore;
 /// </summary>
 public abstract class MsSqlSharedDatabaseDbContext : DbContext
 {
-    protected readonly ISqlSharedDatabase SharedDatabase;
+    protected readonly IMsSqlSharedDatabase SharedDatabase;
 
-    protected MsSqlSharedDatabaseDbContext(ISqlSharedDatabase sharedDatabase)
+    protected MsSqlSharedDatabaseDbContext(IMsSqlSharedDatabase sharedDatabase)
     {
         SharedDatabase = sharedDatabase;
         SharedDatabase.TransactionStarted += SharedDatabase_TransactionStarted;

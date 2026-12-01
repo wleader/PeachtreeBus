@@ -16,7 +16,7 @@ namespace PeachtreeBus.DatabaseSharing
     /// dependency Injection container. This allows all the classes that interact with the database within the same message 
     /// handling scope to use the same connection and transaction.
     /// </remarks>
-    public interface ISqlSharedDatabase : IBaseSharedDatabase<SqlConnection, SqlTransaction>;
+    public interface IMsSqlSharedDatabase : IBaseSharedDatabase<SqlConnection, SqlTransaction>;
 
     /// <summary>
     /// A class that manages sharing a transaction between Data Access code
@@ -26,7 +26,7 @@ namespace PeachtreeBus.DatabaseSharing
     [DebuggerDisplay("SharedDatabase [{InstanceId}]")]
     public class MsSqlSharedDatabase(ISqlConnectionFactory connectionFactory)
         : BaseSharedDatabase<SqlConnection, ISqlConnection, SqlTransaction, ISqlTransaction>(connectionFactory),
-            ISqlSharedDatabase
+            IMsSqlSharedDatabase
     {
         protected override ISqlConnection CreateExternalConnection(DbConnection connection)
         {
