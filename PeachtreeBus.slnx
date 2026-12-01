@@ -1,0 +1,80 @@
+<Solution>
+  <Configurations>
+    <BuildType Name="Debug" />
+    <BuildType Name="Release" />
+  </Configurations>
+  <Folder Name="/DataAccessTests/">
+    <Project Path="DataAccessTests/PeachtreeBus.DataAccessTests/PeachtreeBus.DataAccessTests.csproj" />
+    <Project Path="DataAccessTests/PeachtreeBus.DatabaseTesting/PeachtreeBus.DatabaseTesting.csproj" />
+    <Project Path="DataAccessTests/PeachtreeBus.EntityFrameworkCore.TestDatabase/PeachtreeBus.EntityFrameworkCore.TestDatabase.sqlproj" Type="42ea0dbd-9cf1-443e-919e-be9c484e4577" />
+    <Project Path="DataAccessTests/PeachtreeBus.MsSql.DataAccessTests/PeachtreeBus.MsSql.DataAccessTests.csproj" />
+    <Project Path="DataAccessTests/PeachtreeBus.MsSql.EfCore.Tests/PeachtreeBus.MsSql.EfCore.Tests.csproj" />
+    <Project Path="DataAccessTests/PeachtreeBus.PostgreSql.DataAccessTests/PeachtreeBus.PostgreSql.DataAccessTests.csproj" />
+    <Project Path="DataAccessTests/PeachtreeBus.PostgreSql.EfCore.Tests/PeachtreeBus.PostgreSql.EfCore.Tests.csproj" />
+  </Folder>
+  <Folder Name="/Examples/">
+    <Project Path="Examples/PeachtreeBus.Example.AppHost/PeachtreeBus.Example.AppHost.csproj" />
+    <Project Path="Examples/PeachtreeBus.Example.Database/PeachtreeBus.Example.Database.sqlproj" Type="42ea0dbd-9cf1-443e-919e-be9c484e4577" />
+    <Project Path="Examples/PeachtreeBus.Example.InitMsSql/PeachtreeBus.Example.InitMsSql.csproj" />
+    <Project Path="Examples/PeachtreeBus.Example.MsSql/PeachtreeBus.Example.MsSql.csproj" />
+    <Project Path="Examples/PeachtreeBus.Example.PostgreSql/PeachtreeBus.Example.PostgreSql.csproj" />
+    <Project Path="Examples/PeachtreeBus.Example/PeachtreeBus.Example.csproj" />
+    <Project Path="Examples/PeachtreeBus.ExampleSendOnly/PeachtreeBus.ExampleSendOnly.csproj" />
+  </Folder>
+  <Folder Name="/SolutionItems/">
+    <File Path=".gitignore" />
+    <File Path="BuildPackages.ps1" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="Licence.txt" />
+    <File Path="LogMessages.xsd" />
+    <File Path="nuget.config" />
+    <File Path="PeachtreeBus.sln.DotSettings" />
+    <File Path="README.md" />
+    <File Path="WhatsOld.md" />
+  </Folder>
+  <Folder Name="/SolutionItems/Docs/">
+    <File Path="Docs/README.md" />
+  </Folder>
+  <Folder Name="/Tools/">
+    <Project Path="Tools/PeachtreeBus.GenerateSql/PeachtreeBus.GenerateSql.csproj" />
+  </Folder>
+  <Folder Name="/UnitTests/">
+    <Project Path="UnitTests/PeachtreeBus.Abstractions.Tests/PeachtreeBus.Abstractions.Tests.csproj" />
+    <Project Path="UnitTests/PeachtreeBus.Core.Tests/PeachtreeBus.Core.Tests.csproj" />
+    <Project Path="UnitTests/PeachtreeBus.DatabaseSharing.Tests/PeachtreeBus.DatabaseSharing.Tests.csproj" />
+    <Project Path="UnitTests/PeachtreeBus.DependencyInjection.Testing/PeachtreeBus.DependencyInjection.Testing.csproj" />
+    <Project Path="UnitTests/PeachtreeBus.MicrosoftDependencyInjection.Tests/PeachtreeBus.MicrosoftDependencyInjection.Tests.csproj" />
+    <Project Path="UnitTests/PeachtreeBus.MsSql.Tests/PeachtreeBus.MsSql.Tests.csproj" />
+    <Project Path="UnitTests/PeachtreeBus.PostgreSql.Tests/PeachtreeBus.PostgreSql.Tests.csproj" />
+    <Project Path="UnitTests/PeachtreeBus.ScannableAssembly/PeachtreeBus.ScannableAssembly.csproj" />
+    <Project Path="UnitTests/PeachtreeBus.SourceGenerators.Tests/PeachtreeBus.SourceGenerators.Tests.csproj" />
+    <Project Path="UnitTests/PeachtreeBus.Testing.Tests/PeachtreeBus.Testing.Tests.csproj" />
+  </Folder>
+  <Project Path="PeachtreeBus.Abstractions/PeachtreeBus.Abstractions.csproj">
+  </Project>
+  <Project Path="PeachtreeBus.Benchmarks/PeachtreeBus.Benchmarks.csproj">
+  </Project>
+  <Project Path="PeachtreeBus.Core/PeachtreeBus.Core.csproj">
+  </Project>
+  <Project Path="PeachtreeBus.Database/PeachtreeBus.Database.sqlproj" Type="42ea0dbd-9cf1-443e-919e-be9c484e4577">
+  </Project>
+  <Project Path="PeachtreeBus.DatabaseSharing/PeachtreeBus.DatabaseSharing.csproj">
+  </Project>
+  <Project Path="PeachtreeBus.MessageInterfaces/PeachtreeBus.MessageInterfaces.csproj">
+  </Project>
+  <Project Path="PeachtreeBus.MicrosoftDependencyInjection/PeachtreeBus.MicrosoftDependencyInjection.csproj">
+  </Project>
+  <Project Path="PeachtreeBus.MsSql.EfCore/PeachtreeBus.MsSql.EfCore.csproj">
+  </Project>
+  <Project Path="PeachtreeBus.MsSql/PeachtreeBus.MsSql.csproj">
+  </Project>
+  <Project Path="PeachtreeBus.PostgreSql.EfCore/PeachtreeBus.PostgreSql.EfCore.csproj">
+  </Project>
+  <Project Path="PeachtreeBus.PostgreSql/PeachtreeBus.PostgreSql.csproj">
+  </Project>
+  <Project Path="PeachtreeBus.SourceGenerators/PeachtreeBus.SourceGenerators.csproj">
+  </Project>
+  <Project Path="PeachtreeBus.Testing/PeachtreeBus.Testing.csproj">
+  </Project>
+</Solution>
