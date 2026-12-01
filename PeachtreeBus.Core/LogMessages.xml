@@ -50,7 +50,7 @@
         </Class>
         <Class name="QueueFailures" classId="3">
             <Event name="NoHandler" level="Error" exception="true" eventId="1">
-                No implemenation of IHandleFailedQueueMessages was available. You can register DefaultFailedQueueMessageHandler with your dependency injection provider to disable this message.
+                No implementation of IHandleFailedQueueMessages was available. You can register DefaultFailedQueueMessageHandler with your dependency injection provider to disable this message.
             </Event>
             <Event name="HandlerThrow" level="Error" exception="true" eventId="2">
                 Failed Queue Message Handler {HandlerType:Type} threw an exception while handling a message of type {MessageType:Type}. Database will be rolled back.
@@ -94,7 +94,7 @@
         </Class>
         <Class name="SubscribedFailures" classId="3">
             <Event name="NoHandler" level="Error" exception="true" eventId="1">
-                No implemenation of IHandleFailedSubscribedMessages was available. You can register DefaultFailedSubscribedMessageHandler with your dependency injection provider to disable this message.
+                No implementation of IHandleFailedSubscribedMessages was available. You can register DefaultFailedSubscribedMessageHandler with your dependency injection provider to disable this message.
             </Event>
             <Event name="HandlerThrow" level="Error" exception="true" eventId="2">
                 Failed Subscribed Message Handler {HandlerType:Type} threw an exception while handling a message of type {MessageType:Type}. Database will be rolled back.
@@ -105,7 +105,7 @@
         </Class>
         <Class name="ProcessSubscribedTask" classId="4">
             <Event name="MessageHandlerException" level="Warning" exception="true" eventId="1">
-                There was an exception while processing message {MessageId:UniqueIdentity} for subscriber {SusbscriberId:SubscriberId}.
+                There was an exception while processing message {MessageId:UniqueIdentity} for subscriber {SubscriberId:SubscriberId}.
             </Event>
             <Event name="ProcessingMessage" level="Debug" eventId="1">
                 Processing message {MessageId:UniqueIdentity} for subscriber {SubscriberId:SubscriberId}.

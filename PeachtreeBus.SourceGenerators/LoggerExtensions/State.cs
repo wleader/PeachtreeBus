@@ -34,7 +34,7 @@ public class State : IState
     public void Initialize(AssemblyType data)
     {
         AssemblyId = GetIdValue(data.assemblyId, "assemblyId", 1, 999);
-        ExcludeFromCodeCoverage = data.exludeFromCodeCoverageSpecified && data.exludeFromCodeCoverage;
+        ExcludeFromCodeCoverage = data.excludeFromCodeCoverageSpecified && data.excludeFromCodeCoverage;
     }
 
     public void SetNamespace(NamespaceType data)

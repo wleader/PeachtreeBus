@@ -111,7 +111,7 @@
             <element name="Namespace" minOccurs="0" maxOccurs="unbounded" type="lm:NamespaceType"/>
         </sequence>
         <attribute name="assemblyId" type="lm:AssemblyIdType" use="required"/>
-        <attribute name="exludeFromCodeCoverage" type="boolean" use="optional"/>
+        <attribute name="excludeFromCodeCoverage" type="boolean" use="optional"/>
     </complexType>
 
     <element name="Assembly" type="lm:AssemblyType" />

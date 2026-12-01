@@ -38,7 +38,7 @@ There was also a change to the QueueContext and SubscribedContext object to redu
 
 Notice that the Minor version number has changed. Things are just different enough that a little bit of caution is warranted when taking this update.
 
-### Fabruary 25th, 2024
+### February 25th, 2024
 
 Packages Update 0.9.10
 
@@ -100,7 +100,7 @@ Referenced packages have been updated.
 
 Use of ApplicationException has been replaced with Library specific exceptions, You probably were not catching these before so you probably won't notice a difference in behavior here.
 
-The big change is the change to using Microsoft.Extensions.Logging, and the use of structured logging internally. This means that your DI container will need to povide a Microsoft.Extensions.Logging.ILogger<>. This change should result in a tiny performance improvement, since logging code will waste less effort generating strings that go unused. You'll have better control over how much logging you want to capture from the library, since the Microsoft Logging Extensions give pretty good control over what namespaces you want to record log messages from.
+The big change is the change to using Microsoft.Extensions.Logging, and the use of structured logging internally. This means that your DI container will need to provide a Microsoft.Extensions.Logging.ILogger<>. This change should result in a tiny performance improvement, since logging code will waste less effort generating strings that go unused. You'll have better control over how much logging you want to capture from the library, since the Microsoft Logging Extensions give pretty good control over what namespaces you want to record log messages from.
 
 ### March 5th, 2022
 

@@ -1,6 +1,6 @@
 # Using SqlPackage on Linux
 
-This document describes how to use the SqlPackage tool on linux.
+This document describes how to use the SqlPackage tool on Linux.
 PeachtreeBus provides example database structures as .sqlproj projects.
 These projects can be compiled into a .dacpac file.
 
@@ -17,7 +17,7 @@ dotnet tool install -g microsoft.sqlpackage
 To use the tool you will need to know a connection string for the database
 that will be updated.
 
-It is assumed that you are running Microsoft SQL Server on linux, and have
+It is assumed that you are running Microsoft SQL Server on Linux, and have
 created a database and configured SQL Authentication with a user that has 
 the appropriate permissions to that database.
 
@@ -33,7 +33,7 @@ sqlpackage /Action:Script /SourceFile:"/path/to/database.dacpac" /TargetConnecti
 ```
 
 ### Publish - Apply Changes
-Once you are satisified that the script will do what you expect, you can publish.
+Once you are satisfied that the script will do what you expect, you can publish.
 Publish will effectively run the same statements that the upgrade script contains.
 
 ```

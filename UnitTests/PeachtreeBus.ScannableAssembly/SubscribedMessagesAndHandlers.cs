@@ -1,4 +1,5 @@
 ﻿using PeachtreeBus.Subscriptions;
+using System.Threading.Tasks;
 
 namespace PeachtreeBus.ScannableAssembly;
 

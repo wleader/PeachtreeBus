@@ -30,9 +30,9 @@ namespace PeachtreeBus.SourceGenerators.LoggerExtensions {
         
         private int assemblyIdField;
         
-        private bool exludeFromCodeCoverageField;
+        private bool excludeFromCodeCoverageField;
         
-        private bool exludeFromCodeCoverageFieldSpecified;
+        private bool excludeFromCodeCoverageFieldSpecified;
         
         /// <remarks/>
         [System.Xml.Serialization.XmlArrayItemAttribute("Using", IsNullable=false)]
@@ -69,23 +69,23 @@ namespace PeachtreeBus.SourceGenerators.LoggerExtensions {
         
         /// <remarks/>
         [System.Xml.Serialization.XmlAttributeAttribute()]
-        public bool exludeFromCodeCoverage {
+        public bool excludeFromCodeCoverage {
             get {
-                return this.exludeFromCodeCoverageField;
+                return this.excludeFromCodeCoverageField;
             }
             set {
-                this.exludeFromCodeCoverageField = value;
+                this.excludeFromCodeCoverageField = value;
             }
         }
         
         /// <remarks/>
         [System.Xml.Serialization.XmlIgnoreAttribute()]
-        public bool exludeFromCodeCoverageSpecified {
+        public bool excludeFromCodeCoverageSpecified {
             get {
-                return this.exludeFromCodeCoverageFieldSpecified;
+                return this.excludeFromCodeCoverageFieldSpecified;
             }
             set {
-                this.exludeFromCodeCoverageFieldSpecified = value;
+                this.excludeFromCodeCoverageFieldSpecified = value;
             }
         }
     }
