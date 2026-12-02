@@ -45,5 +45,5 @@ public abstract class BaseDapperTypesHandler(
         return true;
     }
 
-    protected virtual void AddDbSpecificTypeHandlers() { }
+    protected abstract void AddDbSpecificTypeHandlers();
 }
