@@ -1,5 +1,6 @@
 ﻿using PeachtreeBus.Exceptions;
 using PeachtreeBus.Serialization;
+using System.Globalization;
 using System.Text.Json.Serialization;
 
 namespace PeachtreeBus.Queues;
@@ -17,7 +18,7 @@ public readonly record struct QueueName
     public QueueName(string value)
     {
         _value = StringNotAllowedException.ThrowIfNotAllowed(
-            value, nameof(QueueName), AllowedCharacters);
+            value, nameof(QueueName), AllowedCharacters, CompareOptions.OrdinalIgnoreCase);
     }
 
     public override string ToString() => Value;

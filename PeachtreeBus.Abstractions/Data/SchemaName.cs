@@ -1,4 +1,5 @@
-﻿using PeachtreeBus.Exceptions;
+﻿using System.Globalization;
+using PeachtreeBus.Exceptions;
 using PeachtreeBus.Serialization;
 using System.Text.Json.Serialization;
 
@@ -17,7 +18,7 @@ public readonly record struct SchemaName
     public SchemaName(string value)
     {
         _value = StringNotAllowedException.ThrowIfNotAllowed(
-            value, nameof(SchemaName), AllowedCharacters);
+            value, nameof(SchemaName), AllowedCharacters, CompareOptions.OrdinalIgnoreCase);
     }
 
     public override string ToString() => Value;
