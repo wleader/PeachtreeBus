@@ -30,8 +30,10 @@ public class CurrentTasksFixture
     public void Given_New_When_Add_Then_CountIncreases()
     {
         var before = _tasks.Count;
-        _tasks.Add(Task.Delay(1));
+        var tcs = new TaskCompletionSource();
+        _tasks.Add(tcs.Task);
         Then_TaskCountIs(before + 1);
+        tcs.SetResult();
     }
 
     [TestMethod]
