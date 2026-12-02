@@ -1,8 +1,7 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using PeachtreeBus.DataAccessTests.BusDataAccess;
-using PeachtreeBus.DataAccessTests.ManagementDataAccess;
 
-namespace PeachtreeBus.PostgreSql.DataAccessTests;
+namespace PeachtreeBus.PostgreSql.DataAccessTests.Data;
 
 [TestClass]
 public class PostgreSqlCleanCompletedQueueMessagesFixture : CleanCompletedQueueMessagesFixture;
@@ -72,33 +71,3 @@ public class PostgreSqlSubscriptionMessageGetPendingFixture : SubscriptionMessag
 
 [TestClass]
 public class PostgreSqlSubscriptionMessageFailedFixture : SubscriptionMessageFailedFixture;
-
-[TestClass]
-public class PostgreSqlManagementGetPendingQueueMessagesFixture : ManagementGetPendingQueueMessagesFixture;
-
-[TestClass]
-public class PostgreSqlManagementCancelQueueMessageFixture : ManagementCancelQueueMessageFixture;
-
-[TestClass]
-public class PostgreSqlManagementGetCompletedQueueMessagesFixture : ManagementGetCompletedQueueMessagesFixture;
-
-[TestClass]
-public class PostgreSqlManagementCancelSubscribedMessageFixture : ManagementCancelSubscribedMessageFixture;
-
-[TestClass]
-public class PostgreSqlManagementGetCompletedSubscribedMessagesFixture : ManagementGetCompletedSubscribedMessagesFixture;
-
-[TestClass]
-public class PostgreSqlManagementGetFailedQueueMessagesFixture : ManagementGetFailedQueueMessagesFixture;
-
-[TestClass]
-public class PostgreSqlManagementGetFailedSubscribedMessagesFixture : ManagementGetFailedSubscribedMessagesFixture;
-
-[TestClass]
-public class PostgreSqlManagementGetPendingSubscribedMessagesFixture : ManagementGetPendingSubscribedMessagesFixture;
-
-[TestClass]
-public class PostgreSqlManagementRetryQueueMessageFixture : ManagementRetryQueueMessageFixture;
-
-[TestClass]
-public class PostgreSqlManagementRetrySubscribedMessageFixture : ManagementRetrySubscribedMessageFixture;

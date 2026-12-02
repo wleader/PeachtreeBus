@@ -20,12 +20,10 @@ public static class AssemblyInitialize
     {
         TestServices.Initialize(c =>
         {
-            // is something needed here?
             c.AddFakeLogging();
             c.AddScoped<IManagementDataAccess, MsSqlManagementDataAccess>();
             c.AddScoped<IBusDataAccess, MsSqlBusDataAccess>();
             c.AddScoped<MsSqlSharedDatabase>();
-            c.AddScoped<IMsSqlSharedDatabase>(sp => sp.GetRequiredService<MsSqlSharedDatabase>());
             c.AddScoped<ISharedDatabase>(sp => sp.GetRequiredService<MsSqlSharedDatabase>());
             c.AddSingleton<ISqlConnectionFactory, SqlConnectionFactory>();
             c.AddSingleton<IProvideDbConnectionString, ProvideDbConnectionString>();

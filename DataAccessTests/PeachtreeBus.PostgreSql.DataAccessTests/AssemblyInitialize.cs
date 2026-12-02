@@ -20,7 +20,6 @@ public static class AssemblyInitialize
     {
         TestServices.Initialize(c =>
         {
-            // is something needed here?
             c.AddFakeLogging();
             c.AddScoped<IManagementDataAccess, PostgreSqlManagementDataAccess>();
             c.AddScoped<IBusDataAccess, PostgreSqlBusDataAccess>();
