@@ -1,5 +1,6 @@
 ﻿using PeachtreeBus.Exceptions;
 using PeachtreeBus.Serialization;
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json.Serialization;
 
 namespace PeachtreeBus.Errors;
@@ -7,19 +8,16 @@ namespace PeachtreeBus.Errors;
 [JsonConverter(typeof(FailureCountJsonConverter))]
 public readonly record struct FailureCount
 {
-    private readonly int _value;
-    public int Value
-    {
-        get => FailureCountException.ThrowIfInvalid(_value);
-    }
+    public int Value => FailureCountException.ThrowIfInvalid(field);
 
     public FailureCount(int value)
     {
-        _value = FailureCountException.ThrowIfInvalid(value);
+        Value = FailureCountException.ThrowIfInvalid(value);
     }
 
     public override string ToString() => Value.ToString();
 
+    [ExcludeFromCodeCoverage(Justification = "Minimal Implementation")]
     public class FailureCountJsonConverter()
         : PeachtreeBusJsonConverter<FailureCount, int>(v => new(v), v => v.Value);
 

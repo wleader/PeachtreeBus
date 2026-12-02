@@ -1,6 +1,7 @@
-﻿using System.Globalization;
-using PeachtreeBus.Exceptions;
+﻿using PeachtreeBus.Exceptions;
 using PeachtreeBus.Serialization;
+using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.Text.Json.Serialization;
 
 namespace PeachtreeBus.Data;
@@ -23,6 +24,7 @@ public readonly record struct SchemaName
 
     public override string ToString() => Value;
 
+    [ExcludeFromCodeCoverage(Justification = "Minimal Implementation")]
     public class SchemaNameJsonConverter()
         : PeachtreeBusJsonConverter<SchemaName, string>(s => new(s!), s => s.Value);
 }

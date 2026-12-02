@@ -1,5 +1,6 @@
 ﻿using PeachtreeBus.Serialization;
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json.Serialization;
 
 namespace PeachtreeBus.Data;
@@ -34,6 +35,7 @@ public readonly record struct UtcDateTime
     public static implicit operator DateTime(UtcDateTime utcDateTime) => utcDateTime.Value;
     public static implicit operator UtcDateTime(DateTime dateTime) => new(dateTime);
 
+    [ExcludeFromCodeCoverage(Justification = "Minimal Implementation")]
     internal class UtcDateTimeJsonConverter()
     : PeachtreeBusJsonConverter<UtcDateTime, DateTime>
     (u => new(u), u => u.Value);

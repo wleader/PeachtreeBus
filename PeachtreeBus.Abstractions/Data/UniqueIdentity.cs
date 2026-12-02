@@ -1,6 +1,7 @@
 ﻿using PeachtreeBus.Exceptions;
 using PeachtreeBus.Serialization;
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json.Serialization;
 
 namespace PeachtreeBus.Data;
@@ -29,6 +30,7 @@ public readonly record struct UniqueIdentity
 
     public static readonly UniqueIdentity Empty = new(Guid.Empty, false);
 
+    [ExcludeFromCodeCoverage(Justification = "Minimal Implementation")]
     public class UniqueIdentityJsonConverter()
         : PeachtreeBusJsonConverter<UniqueIdentity, Guid>(l => new(l), i => i.Value);
 }

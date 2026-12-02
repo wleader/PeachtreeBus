@@ -1,6 +1,7 @@
 ﻿using PeachtreeBus.Exceptions;
 using PeachtreeBus.Serialization;
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json.Serialization;
 
 namespace PeachtreeBus.Subscriptions;
@@ -25,6 +26,7 @@ public readonly record struct SubscriberId
 
     public static SubscriberId Invalid { get; } = new(Guid.Empty, false);
 
+    [ExcludeFromCodeCoverage(Justification = "Minimal Implementation")]
     public class SubscriberIdJsonConverter()
         : PeachtreeBusJsonConverter<SubscriberId, Guid>(v => new(v), v => v.Value);
 }

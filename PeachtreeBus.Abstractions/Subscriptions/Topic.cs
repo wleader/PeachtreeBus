@@ -1,6 +1,7 @@
-﻿using System.Text.Json.Serialization;
-using PeachtreeBus.Exceptions;
+﻿using PeachtreeBus.Exceptions;
 using PeachtreeBus.Serialization;
+using System.Diagnostics.CodeAnalysis;
+using System.Text.Json.Serialization;
 
 namespace PeachtreeBus.Subscriptions;
 
@@ -21,6 +22,7 @@ public readonly record struct Topic
 
     public override string ToString() => Value;
 
+    [ExcludeFromCodeCoverage(Justification = "Minimal Implementation")]
     public class TopicJsonConverter()
         : PeachtreeBusJsonConverter<Topic, string>(v => new(v!), v => v.Value);
 }

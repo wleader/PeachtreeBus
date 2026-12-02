@@ -9,25 +9,22 @@ namespace PeachtreeBus.Serialization;
 /// </summary>
 /// <typeparam name="TDomain"></typeparam>
 /// <typeparam name="TSystem"></typeparam>
-/// <param name="ToDomain"></param>
-/// <param name="ToSystem"></param>
+/// <param name="toDomain"></param>
+/// <param name="toSystem"></param>
 public abstract class PeachtreeBusJsonConverter<TDomain, TSystem>(
-    Func<TSystem?, TDomain> ToDomain,
-    Func<TDomain?, TSystem> ToSystem) : JsonConverter<TDomain>
+    Func<TSystem?, TDomain> toDomain,
+    Func<TDomain?, TSystem> toSystem) : JsonConverter<TDomain>
 {
-    private readonly Func<TSystem?, TDomain> toDomain = ToDomain;
-    private readonly Func<TDomain, TSystem> toSystem = ToSystem;
-
-    private readonly JsonConverter<TSystem> converter =
+    private readonly JsonConverter<TSystem> _converter =
         (JsonConverter<TSystem>)JsonSerializerOptions.Default.GetConverter(typeof(TSystem));
 
     public override TDomain? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
-        return toDomain(converter.Read(ref reader, typeof(TSystem), options));
+        return toDomain(_converter.Read(ref reader, typeof(TSystem), options));
     }
 
     public override void Write(Utf8JsonWriter writer, TDomain value, JsonSerializerOptions options)
     {
-        converter.Write(writer, toSystem(value), options);
+        _converter.Write(writer, toSystem(value), options);
     }
 }

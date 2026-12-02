@@ -69,4 +69,13 @@ public class UtcDateTimeFixture
         UtcDateTime utcOriginal = original;
         Assert.AreEqual(expected, utcOriginal.ToString());
     }
+
+    [TestMethod]
+    public void Given_FormatString_When_ToString_Then_Result()
+    {
+        var original = DateTime.UtcNow;
+        var expected = original.ToString("O");
+        UtcDateTime utcOriginal = original;
+        Assert.AreEqual(expected, utcOriginal.ToString("O"));
+    }
 }

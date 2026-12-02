@@ -1,5 +1,6 @@
 ﻿using PeachtreeBus.Exceptions;
 using PeachtreeBus.Serialization;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text.Json.Serialization;
 
@@ -24,6 +25,7 @@ public readonly record struct SagaName
 
     public override string ToString() => Value;
 
+    [ExcludeFromCodeCoverage(Justification = "Minimal Implementation")]
     public class SagaNameJsonConverter()
         : PeachtreeBusJsonConverter<SagaName, string>(v => new(v!), v => v.Value);
 }
