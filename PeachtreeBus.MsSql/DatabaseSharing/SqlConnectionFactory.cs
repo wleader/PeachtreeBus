@@ -3,21 +3,14 @@
 namespace PeachtreeBus.DatabaseSharing;
 
 /// <summary>
-/// Defines an interface that creates connections to an SQL database.
+/// Creates a connection to a Microsoft SQL Server database using the Dependency Injected Connection String Provider.
 /// </summary>
-public interface ISqlConnectionFactory : IDbConnectionFactory<ISqlConnection>;
-
-/// <summary>
-/// Creates a connection to an SQL database using the Dependency Injected Connection String Provider.
-/// </summary>
-public class SqlConnectionFactory(
+public class MsSqlConnectionFactory(
     IProvideDbConnectionString provideConnectionString)
-    : ISqlConnectionFactory
+    : IDbConnectionFactory
 {
-    public ISqlConnection GetConnection()
-    {
-        var nativeConnection = new SqlConnection(provideConnectionString.GetDbConnectionString());
-        var result = new SqlConnectionProxy(nativeConnection);
-        return result;
-    }
+    public IDbConnection GetConnection() => 
+        new DbConnection(
+            new SqlConnection(
+                provideConnectionString.GetDbConnectionString()));
 }

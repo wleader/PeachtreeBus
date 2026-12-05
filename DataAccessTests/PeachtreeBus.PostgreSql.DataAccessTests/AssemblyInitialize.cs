@@ -23,14 +23,13 @@ public static class AssemblyInitialize
             c.AddFakeLogging();
             c.AddScoped<IManagementDataAccess, PostgreSqlManagementDataAccess>();
             c.AddScoped<IBusDataAccess, PostgreSqlBusDataAccess>();
-            c.AddScoped<NpgSqlSharedDatabase>();
-            c.AddScoped<INpgSqlSharedDatabase>(sp => sp.GetRequiredService<NpgSqlSharedDatabase>());
-            c.AddScoped<ISharedDatabase>(sp => sp.GetRequiredService<NpgSqlSharedDatabase>());
-            c.AddSingleton<INpgSqlConnectionFactory, NpgSqlConnectionFactory>();
+            c.AddScoped<SharedDatabase>();
+            c.AddScoped<ISharedDatabase>(sp => sp.GetRequiredService<SharedDatabase>());
+            c.AddSingleton<IDbConnectionFactory, PostgreSqlConnectionFactory>();
             c.AddSingleton<IProvideDbConnectionString, ProvideDbConnectionString>();
             c.AddScoped<IDapperMethods, DapperMethods>();
             c.AddSingleton<ISqlMapper, SqlMapper>();
-            c.AddSingleton<IDapperTypesHandler, NpgSqlDapperTypesHandler>();
+            c.AddSingleton<IDapperTypesHandler, PostgreSqlDapperTypesHandler>();
             c.AddSingleton<ISerializer, DefaultSerializer>();
             c.AddTransient<ICircuitBreakerProvider, FakeBreakerProvider>();
             c.AddTransient<ITestDataAccess, PostgreSqlTestDataAccess>();

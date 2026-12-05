@@ -19,7 +19,7 @@ public class AuditLog
 }
 
 public class TestableContext(
-    IMsSqlSharedDatabase sharedDatabase) 
+    ISharedDatabase sharedDatabase) 
     : MsSqlSharedDatabaseDbContext(sharedDatabase)
 { 
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();

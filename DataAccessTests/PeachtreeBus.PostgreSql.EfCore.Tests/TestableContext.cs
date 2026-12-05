@@ -19,7 +19,7 @@ public class AuditLog
 }
 
 public class TestableContext(
-    INpgSqlSharedDatabase sharedDatabase) 
+    ISharedDatabase sharedDatabase) 
     : PostgreSqlSharedDatabaseDbContext(sharedDatabase)
 { 
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
@@ -32,7 +32,7 @@ public class TestableContext(
             auditLog.HasKey(a => a.Id);
             
             // In a real project it is probably easier to use EFCore.NamingConventions
-            // to make EF Automatically generate postgres style names from C# style names.
+            // to make EF Automatically generate PostgreSQL style names from C# style names.
             // https://www.npgsql.org/efcore/modeling/tables.html
             // Since this is just small test code, that dependency can be avoided by
             // manually specifying column names.

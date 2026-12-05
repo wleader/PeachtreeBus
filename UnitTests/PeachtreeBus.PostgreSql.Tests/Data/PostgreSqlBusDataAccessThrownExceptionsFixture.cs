@@ -12,7 +12,7 @@ namespace PeachtreeBus.PostgreSql.Tests.Data;
 public class PostgreSqlBusDataAccessThrownExceptionsFixture 
     : BusDataAccessThrownExceptionsFixtureBase<PostgreSqlBusDataAccess>
 {
-    private readonly Mock<INpgSqlSharedDatabase> _sharedDb = new();
+    private readonly Mock<ISharedDatabase> _sharedDb = new();
     private readonly Mock<ILogger<PostgreSqlBusDataAccess>> _log = new();
     private readonly FakeBreakerProvider _breakerProvider = new();
 

@@ -13,11 +13,15 @@ using PeachtreeBus.Subscriptions;
 namespace PeachtreeBus.PostgreSql.DataAccessTests;
 
 public class PostgreSqlTestDataAccess(
-    INpgSqlConnectionFactory connectionFactory,
+    IDbConnectionFactory connectionFactory,
     ITestConfig testConfig) : ITestDataAccess
 {
     public ITestConfig TestConfig { get; } = testConfig;
-    private INpgSqlConnection _connection = null!;
+    private IDbConnection _connection = null!;
+
+    private NpgsqlConnection NpgsqlConnection =>
+        _connection.Connection as NpgsqlConnection
+        ?? throw new ApplicationException("Connection is not an NpgSqlConnection");
 
     public Task Initialize()
     {
@@ -48,7 +52,7 @@ public class PostgreSqlTestDataAccess(
     public async Task<long> CountRowsInTable(TableName tableName)
     {
         string statement = $"SELECT COUNT(*) FROM {TestConfig.DefaultSchema}.{tableName}";
-        await using var cmd = new NpgsqlCommand(statement, _connection.Connection, null);
+        await using var cmd = new NpgsqlCommand(statement, NpgsqlConnection, null);
         return (long)(await cmd.ExecuteScalarAsync())!;
     }
 

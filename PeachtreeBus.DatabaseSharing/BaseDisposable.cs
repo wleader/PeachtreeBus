@@ -13,14 +13,16 @@ public abstract class BaseDisposable<T>(T resource)
 
     public void Dispose()
     {
-        if (Interlocked.CompareExchange(ref _disposed, 1, 0) != 0) return;
+        if (Interlocked.CompareExchange(ref _disposed, 1, 0) != 0)
+            return;
         resource.Dispose();
         GC.SuppressFinalize(this);
     }
 
     public async ValueTask DisposeAsync()
     {
-        if (Interlocked.CompareExchange(ref _disposed, 1, 0) != 0) return;
+        if (Interlocked.CompareExchange(ref _disposed, 1, 0) != 0)
+            return;
         await resource.DisposeAsync();
         GC.SuppressFinalize(this);
     }

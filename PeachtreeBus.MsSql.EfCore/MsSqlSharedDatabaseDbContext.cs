@@ -11,9 +11,9 @@ namespace PeachtreeBus.MsSql.EfCore;
 /// </summary>
 public abstract class MsSqlSharedDatabaseDbContext : DbContext
 {
-    protected readonly IMsSqlSharedDatabase SharedDatabase;
+    protected readonly ISharedDatabase SharedDatabase;
 
-    protected MsSqlSharedDatabaseDbContext(IMsSqlSharedDatabase sharedDatabase)
+    protected MsSqlSharedDatabaseDbContext(ISharedDatabase sharedDatabase)
     {
         SharedDatabase = sharedDatabase;
         SharedDatabase.TransactionStarted += SharedDatabase_TransactionStarted;
@@ -26,7 +26,7 @@ public abstract class MsSqlSharedDatabaseDbContext : DbContext
         // This class is meant to be inherited. If someone wants to override
         // The .Database property, then its on them to make sure this works.
         // ReSharper disable once VirtualMemberCallInConstructor
-        Database.UseTransaction(SharedDatabase.NativeTransaction);
+        Database.UseTransaction(SharedDatabase.DbTransaction);
     }
 
     public override void Dispose()
@@ -50,20 +50,20 @@ public abstract class MsSqlSharedDatabaseDbContext : DbContext
         // if it wasn't this instance we need to enlist it.
         if (!ReferenceEquals(
                 Database.CurrentTransaction?.GetDbTransaction(),
-                SharedDatabase.NativeTransaction))
+                SharedDatabase.DbTransaction))
         {
-            Database.UseTransaction(SharedDatabase.NativeTransaction);
+            Database.UseTransaction(SharedDatabase.DbTransaction);
         }
     }
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
-        if (SharedDatabase.NativeConnection.State != System.Data.ConnectionState.Open)
-            SharedDatabase.NativeConnection.Open();
+        if (SharedDatabase.DbConnection.State != System.Data.ConnectionState.Open)
+            SharedDatabase.DbConnection.Open();
 
         // Makes EF use the existing SQL connection instead of creating its own.
         // contextOwnsConnection: false tells the context to not dispose the connection
         // whe it disposes.
-        optionsBuilder.UseSqlServer(SharedDatabase.NativeConnection, false);
+        optionsBuilder.UseSqlServer(SharedDatabase.DbConnection, false);
     }
 }

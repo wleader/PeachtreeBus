@@ -1,10 +1,9 @@
 namespace PeachtreeBus.DatabaseSharing;
 
-public interface IDbConnectionFactory<out TConnectionInterface>
+public interface IDbConnectionFactory
 {
     /// <summary>
-    /// Creates a new SqlConnection.
+    /// Creates a new Database Connection.
     /// </summary>
-    /// <returns></returns>
-    TConnectionInterface GetConnection();
+    IDbConnection GetConnection();
 }

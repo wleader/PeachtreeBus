@@ -1,9 +1,11 @@
+using System;
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using PeachtreeBus.DatabaseTesting;
 using PeachtreeBus.DatabaseTesting.MsSql;
 
-namespace PeachtreeBus.EntityFrameworkCore.Tests;
+namespace PeachtreeBus.MsSql.EfCore.Tests;
 
 [TestClass]
 public static class AssemblyInitialize
@@ -16,13 +18,19 @@ public static class AssemblyInitialize
             c.AddSingleton<IInitializeTestDatabase, MsSqlInitializeDatabase>();
             c.AddSingleton<IMsSqlTestSettings, MsSqlTestSettings>();
             c.AddSingleton<IManageTestDatabase, MsSqlDatabaseManagement>();
-            c.AddTransient<ITestSettings>(sp => sp.GetRequiredService<IMsSqlTestSettings>());
+            c.AddTransient(GetTestSettings());
         });
 
         var initializer =  TestServices.GetService<IInitializeTestDatabase>();
         initializer.Initialize();
     }
-    
+
+    [ExcludeFromCodeCoverage(Justification = "This is not used if the database doesn't need to be recreated.")]
+    private static Func<IServiceProvider, ITestSettings> GetTestSettings()
+    {
+        return sp => sp.GetRequiredService<IMsSqlTestSettings>();
+    }
+
     [AssemblyCleanup]
     public static void Cleanup(TestContext _)
     {

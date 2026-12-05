@@ -8,9 +8,7 @@ public class UseMsSql : IRegisterBusDataAccess
     public void Register(IRegistrationProvider provider)
     {
         provider.RegisterScoped<IBusDataAccess, MsSqlBusDataAccess>();
-        provider.RegisterScoped<MsSqlSharedDatabase, MsSqlSharedDatabase>();
-        provider.RegisterScoped<ISqlConnectionFactory, SqlConnectionFactory>();
-        provider.RegisterScoped<ISharedDatabaseFactory, MsSqlSharedDatabaseFactory>();
-        provider.RegisterScoped<IDapperTypesHandler, MsSqlDapperTypesHandler>();
+        provider.RegisterSingleton<IDbConnectionFactory, MsSqlConnectionFactory>();
+        provider.RegisterSingleton<IDapperTypesHandler, MsSqlDapperTypesHandler>();
     }
 }

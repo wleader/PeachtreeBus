@@ -4,6 +4,8 @@ using System.Diagnostics.CodeAnalysis;
 using System.Threading.Tasks;
 using Dapper;
 using PeachtreeBus.DatabaseSharing;
+using DbConnection = System.Data.Common.DbConnection;
+using DbTransaction = System.Data.Common.DbTransaction;
 
 namespace PeachtreeBus.Data;
 
@@ -23,8 +25,8 @@ public class DapperMethods(
 {
     public bool DapperConfigured { get; } = configureDapper.Configure();
 
-    private DbConnection Conn => database.NativeConnection;
-    private DbTransaction? Tran => database.NativeTransaction;
+    private DbConnection Conn => database.DbConnection;
+    private DbTransaction? Tran => database.DbTransaction;
     
     public Task<IEnumerable<T>> Query<T>(string statement, DynamicParameters? parameters = null) => 
         Conn.QueryAsync<T>(statement, parameters, Tran);

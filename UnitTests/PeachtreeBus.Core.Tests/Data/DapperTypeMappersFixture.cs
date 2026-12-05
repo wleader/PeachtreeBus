@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
-using Dapper;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using PeachtreeBus.Data;
@@ -15,12 +15,13 @@ namespace PeachtreeBus.Core.Tests.Data;
 [TestClass]
 public abstract class DapperTypeMappersFixture<TTypesHandler> where TTypesHandler : IDapperTypesHandler
 {
+    [ExcludeFromCodeCoverage(Justification = "Generated Code")]
     private readonly record struct AddedHandler(Type TypeHandled, object Handler);
     
     protected Mock<ISerializer> Serializer { get; } = new();
     protected Mock<ISqlMapper> SqlMapper { get; } = new();
     protected TTypesHandler _handler = default!;
-    private List<AddedHandler> _addedHandlers = [];
+    private readonly List<AddedHandler> _addedHandlers = [];
     
     public virtual void Initialize()
     {

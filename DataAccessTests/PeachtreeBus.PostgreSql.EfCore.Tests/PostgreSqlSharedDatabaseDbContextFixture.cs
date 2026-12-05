@@ -13,8 +13,8 @@ namespace PeachtreeBus.PostgreSql.EfCore.Tests;
 [TestClass]
 public class PostgreSqlSharedDatabaseDbContextFixture
 {
-    private INpgSqlSharedDatabase _postgreSqlSharedDatabase = null!;
-    private Mock<INpgSqlConnectionFactory> _connectionFactory = null!;
+    private ISharedDatabase _postgreSqlSharedDatabase = null!;
+    private Mock<IDbConnectionFactory> _connectionFactory = null!;
 
     private IPostgreSqlTestSettings _testSettings = null!;
     
@@ -25,9 +25,9 @@ public class PostgreSqlSharedDatabaseDbContextFixture
         
         _connectionFactory = new();
         _connectionFactory.Setup(c => c.GetConnection())
-            .Returns(() => new NpgSqlConnectionProxy(new(_testSettings.ConnectionString)));
+            .Returns(() => new DbConnection(new NpgsqlConnection(_testSettings.ConnectionString)));
 
-        _postgreSqlSharedDatabase = new NpgSqlSharedDatabase(_connectionFactory.Object);
+        _postgreSqlSharedDatabase = new SharedDatabase(_connectionFactory.Object);
 
         CleanupData();
     }
@@ -60,10 +60,10 @@ public class PostgreSqlSharedDatabaseDbContextFixture
     [TestMethod]
     public void When_UseContext_Then_ConnectionIsOpened()
     {
-        Assert.AreNotEqual(ConnectionState.Open, _postgreSqlSharedDatabase.Connection.State);
+        Assert.AreNotEqual(ConnectionState.Open, _postgreSqlSharedDatabase.DbConnection.State);
         var context = new TestableContext(_postgreSqlSharedDatabase);
         Assert.IsFalse(context.AuditLogs.Any());
-        Assert.AreEqual(ConnectionState.Open, _postgreSqlSharedDatabase.Connection.State);
+        Assert.AreEqual(ConnectionState.Open, _postgreSqlSharedDatabase.DbConnection.State);
     }
 
     [TestMethod]

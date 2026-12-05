@@ -10,15 +10,15 @@ namespace PeachtreeBus.PostgreSql.DataAccessTests;
 
 public class PostgreSqlRowLock<T> : ILockedRows<T>
 {
-    private readonly INpgSqlConnection _connection;
-    private readonly INpgSqlTransaction _transaction;
+    private readonly IDbConnection _connection;
+    private readonly IDbTransaction _transaction;
 
     private TestConfig TestConfig { get; } = new();
     
     public List<T> Data { get; }
 
     public PostgreSqlRowLock(
-        INpgSqlConnectionFactory connectionFactory,
+        IDbConnectionFactory connectionFactory,
         TableName tableName,
         int count = int.MaxValue,
         SchemaName? schema = null)

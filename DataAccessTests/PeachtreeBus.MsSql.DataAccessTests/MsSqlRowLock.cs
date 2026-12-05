@@ -10,14 +10,14 @@ namespace PeachtreeBus.MsSql.DataAccessTests;
 
 public class MsSqlRowLock<T> : ILockedRows<T>
 {
-    private readonly ISqlConnection _connection;
-    private readonly ISqlTransaction _transaction;
+    private readonly IDbConnection _connection;
+    private readonly IDbTransaction _transaction;
     private TestConfig TestConfig { get; } = new();
 
     public List<T> Data { get; }
     
     public MsSqlRowLock(
-        ISqlConnectionFactory connectionFactory,
+        IDbConnectionFactory connectionFactory,
         TableName tableName,
         int count = int.MaxValue,
         SchemaName? schema = null)

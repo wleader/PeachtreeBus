@@ -13,12 +13,15 @@ using PeachtreeBus.Subscriptions;
 namespace PeachtreeBus.MsSql.DataAccessTests;
 
 public class MsSqlTestDataAccess(
-    ISqlConnectionFactory connectionFactory,
+    IDbConnectionFactory connectionFactory,
     ITestConfig testConfig)
     : ITestDataAccess
 {
     public ITestConfig TestConfig { get; } = testConfig;
-    private ISqlConnection _connection = null!;
+    private IDbConnection _connection = null!;
+    private SqlConnection SqlConnection =>
+        _connection.Connection as SqlConnection
+        ?? throw new ApplicationException("The connection is not an SqlConnection");
     
     public Task Initialize()
     {
@@ -40,7 +43,7 @@ public class MsSqlTestDataAccess(
             DELETE FROM [{TestConfig.DefaultSchema}].[{TestConfig.SubscribedFailed}];
             DELETE FROM [{TestConfig.DefaultSchema}].[{TestConfig.SubscribedCompleted}];
             """;
-        await _connection.Connection.ExecuteAsync(statement, null, transaction.Transaction);
+        await SqlConnection.ExecuteAsync(statement, null, transaction.Transaction);
         await transaction.CommitAsync();
     }
 
@@ -49,7 +52,7 @@ public class MsSqlTestDataAccess(
     public async Task<long> CountRowsInTable(TableName tableName)
     {
         string statement = $"SELECT COUNT(*) FROM [{TestConfig.DefaultSchema}].[{tableName}]";
-        await using var cmd = new SqlCommand(statement, _connection.Connection, null);
+        await using var cmd = new SqlCommand(statement, SqlConnection, null);
         return (int)(await cmd.ExecuteScalarAsync())!;
     }
 

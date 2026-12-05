@@ -14,7 +14,7 @@ public abstract class MsSqlBusDataAccessFixtureBase
     protected MsSqlBusDataAccess _dataAccess = default!;
     private readonly Mock<IBusConfiguration> _busConfiguration = new();
     private readonly Mock<IDapperMethods> _dapperMethods = new();
-    protected readonly Mock<IMsSqlSharedDatabase> _sharedDb = new();
+    protected readonly Mock<ISharedDatabase> _sharedDb = new();
     protected readonly FakeBreakerProvider _breakerProvider = new();
 
     private BreakerKey _breakerKey;

@@ -12,7 +12,7 @@ namespace PeachtreeBus.PostgreSql.Tests.Data;
 public sealed class PostGreSqlBusDataAccessNullArgumentsFixture
     : BusDataAccessNullArgumentsFixtureBase<PostgreSqlBusDataAccess>
 {
-    private readonly Mock<INpgSqlSharedDatabase> _sharedDb = new();
+    private readonly Mock<ISharedDatabase> _sharedDb = new();
     private readonly Mock<IBusConfiguration> _configuration = new();
     private readonly Mock<ILogger<PostgreSqlBusDataAccess>> _log = new();
     private readonly Mock<IDapperMethods> _dapper = new();

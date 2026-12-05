@@ -18,7 +18,7 @@ namespace PeachtreeBus.Example.Data
             const string statement = "INSERT INTO example_app.audit_log (occured, message) VALUES(NOW(),@Message)";
             var p = new DynamicParameters();
             p.Add("@Message", message);
-            return database.NativeConnection.ExecuteAsync(statement, p, database.NativeTransaction);
+            return database.DbConnection.ExecuteAsync(statement, p, database.DbTransaction);
         }
     }
 }

@@ -13,8 +13,8 @@ namespace PeachtreeBus.MsSql.EfCore.Tests;
 [TestClass]
 public class MsSqlSharedDatabaseDbContextFixture
 {
-    private MsSqlSharedDatabase _msSqlSharedDatabase = null!;
-    private Mock<ISqlConnectionFactory> _connectionFactory = null!;
+    private SharedDatabase _msSqlSharedDatabase = null!;
+    private Mock<IDbConnectionFactory> _connectionFactory = null!;
 
     private IMsSqlTestSettings _testSettings = null!;
     
@@ -25,9 +25,9 @@ public class MsSqlSharedDatabaseDbContextFixture
         
         _connectionFactory = new();
         _connectionFactory.Setup(c => c.GetConnection())
-            .Returns(() => new SqlConnectionProxy(new(_testSettings.ConnectionString)));
+            .Returns(() => new DbConnection(new SqlConnection(_testSettings.ConnectionString)));
 
-        _msSqlSharedDatabase = new MsSqlSharedDatabase(_connectionFactory.Object);
+        _msSqlSharedDatabase = new SharedDatabase(_connectionFactory.Object);
 
         CleanupData();
     }
@@ -60,10 +60,10 @@ public class MsSqlSharedDatabaseDbContextFixture
     [TestMethod]
     public void When_UseContext_Then_ConnectionIsOpened()
     {
-        Assert.AreNotEqual(ConnectionState.Open, _msSqlSharedDatabase.Connection.State);
+        Assert.AreNotEqual(ConnectionState.Open, _msSqlSharedDatabase.DbConnection.State);
         var context = new TestableContext(_msSqlSharedDatabase);
         Assert.IsFalse(context.AuditLogs.Any());
-        Assert.AreEqual(ConnectionState.Open, _msSqlSharedDatabase.Connection.State);
+        Assert.AreEqual(ConnectionState.Open, _msSqlSharedDatabase.DbConnection.State);
     }
 
     [TestMethod]

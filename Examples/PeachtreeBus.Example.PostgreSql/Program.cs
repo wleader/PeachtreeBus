@@ -12,7 +12,7 @@ public class Program : BaseProgram
         await program.Run(args);
     }
 
-    protected override IRegisterBusDataAccess UseDatabase() => new UsePostgres();
+    protected override IRegisterBusDataAccess UseDatabase() => new UsePostgreSql();
 
     protected override void RegisterComponents(IServiceCollection services)
     {
