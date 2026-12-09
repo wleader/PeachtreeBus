@@ -6,6 +6,7 @@ using PeachtreeBus.DataAccessTests;
 using PeachtreeBus.DatabaseSharing;
 using PeachtreeBus.DatabaseTesting;
 using PeachtreeBus.DatabaseTesting.PostgreSql;
+using PeachtreeBus.DatabaseTesting.TestDatabase;
 using PeachtreeBus.Errors;
 using PeachtreeBus.Management;
 using PeachtreeBus.Serialization;
@@ -34,17 +35,13 @@ public static class AssemblyInitialize
             c.AddTransient<ICircuitBreakerProvider, FakeBreakerProvider>();
             c.AddTransient<ITestDataAccess, PostgreSqlTestDataAccess>();
             c.AddSingleton<ITestConfig, TestConfig>();
-            c.AddSingleton<IInitializeTestDatabase, PostgresInitializeTestDatabase>();
-            c.AddSingleton<IPostgreSqlTestSettings, PostgreSqlTestSettings>();
-            c.AddTransient<ITestSettings>(sp => sp.GetRequiredService<IPostgreSqlTestSettings>());
-            c.AddSingleton<IInitializeTestDatabase, PostgresInitializeTestDatabase>();
-            c.AddSingleton<IManageTestDatabase, PostgresManageTestDatabase>();
+            PostgreSqlTestComponents.Register(c);
         });
 
         // this forced the Dapper Type handlers to get configured.
         TestServices.GetService<IDapperTypesHandler>().Configure();
         
-        var initializer = TestServices.GetService<IInitializeTestDatabase>();
+        var initializer = TestServices.GetService<IInitializeDatabaseService>();
         initializer.Initialize();
     }
 }

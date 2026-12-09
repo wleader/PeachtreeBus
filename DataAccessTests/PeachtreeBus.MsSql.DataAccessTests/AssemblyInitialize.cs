@@ -6,6 +6,7 @@ using PeachtreeBus.DataAccessTests;
 using PeachtreeBus.DatabaseSharing;
 using PeachtreeBus.DatabaseTesting;
 using PeachtreeBus.DatabaseTesting.MsSql;
+using PeachtreeBus.DatabaseTesting.TestDatabase;
 using PeachtreeBus.Errors;
 using PeachtreeBus.Management;
 using PeachtreeBus.Serialization;
@@ -34,23 +35,20 @@ public static class AssemblyInitialize
             c.AddTransient<ICircuitBreakerProvider, FakeBreakerProvider>();
             c.AddTransient<ITestDataAccess, MsSqlTestDataAccess>();
             c.AddSingleton<ITestConfig, TestConfig>();
-            c.AddSingleton<IInitializeTestDatabase, MsSqlInitializeDatabase>();
-            c.AddSingleton<IManageTestDatabase, MsSqlDatabaseManagement>();
-            c.AddSingleton<IMsSqlTestSettings, MsSqlTestSettings>();
-            c.AddTransient<ITestSettings>(sp => sp.GetRequiredService<IMsSqlTestSettings>());
+            MsSqlTestComponents.Register(c);
         });
         
         // This forces the Dapper Type Handlers to get registered.
         TestServices.GetService<IDapperTypesHandler>().Configure();
         
-        var initializer =  TestServices.GetService<IInitializeTestDatabase>();
+        var initializer =  TestServices.GetService<IInitializeDatabaseService>();
         initializer.Initialize();
     }
 
     [AssemblyCleanup]
     public static void Cleanup(TestContext _)
     {
-        var initializer =  TestServices.GetService<IInitializeTestDatabase>();
+        var initializer =  TestServices.GetService<IInitializeDatabaseService>();
         initializer.Cleanup();
     }
 }

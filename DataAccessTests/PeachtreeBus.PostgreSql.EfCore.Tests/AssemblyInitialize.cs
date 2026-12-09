@@ -1,7 +1,7 @@
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using PeachtreeBus.DatabaseTesting;
 using PeachtreeBus.DatabaseTesting.PostgreSql;
+using PeachtreeBus.DatabaseTesting.TestDatabase;
 
 namespace PeachtreeBus.PostgreSql.EfCore.Tests;
 
@@ -11,22 +11,15 @@ public static class AssemblyInitialize
     [AssemblyInitialize]
     public static void Initialize(TestContext _)
     {
-        TestServices.Initialize(c =>
-        {
-            c.AddSingleton<IInitializeTestDatabase, PostgresInitializeTestDatabase>();
-            c.AddSingleton<IPostgreSqlTestSettings, PostgreSqlTestSettings>();
-            c.AddSingleton<IManageTestDatabase, PostgresManageTestDatabase>();
-            c.AddTransient<ITestSettings>(sp => sp.GetRequiredService<IPostgreSqlTestSettings>());
-        });
-
-        var initializer =  TestServices.GetService<IInitializeTestDatabase>();
+        TestServices.Initialize(PostgreSqlTestComponents.Register);
+        var initializer =  TestServices.GetService<IInitializeDatabaseService>();
         initializer.Initialize();
     }
     
     [AssemblyCleanup]
     public static void Cleanup(TestContext _)
     {
-        var initializer =  TestServices.GetService<IInitializeTestDatabase>();
+        var initializer =  TestServices.GetService<IInitializeDatabaseService>();
         initializer.Cleanup();
     }
 }
