@@ -6,6 +6,7 @@ using PeachtreeBus.Sagas;
 using PeachtreeBus.Subscriptions;
 using System;
 using System.Text.Json;
+using PeachtreeBus.ClassNames;
 
 namespace PeachtreeBus.Abstractions.Tests;
 
@@ -14,17 +15,17 @@ public class BusTypesJsonSerializationFixture
 {
     public class Container
     {
-        public UniqueIdentity UniqueIdentity { get; set; }
-        public UtcDateTime UtcDateTime { get; set; }
-        public SagaKey SagaKey { get; set; }
-        public SubscriberId SubscriberId { get; set; }
-        public Topic Topic { get; set; }
-        public SchemaName SchemaName { get; set; }
-        public QueueName QueueName { get; set; }
-        public SagaName SagaName { get; set; }
-        public FailureCount FailureCount { get; set; }
+        public UniqueIdentity UniqueIdentity { get; init; }
+        public UtcDateTime UtcDateTime { get; init; }
+        public SagaKey SagaKey { get; init; }
+        public SubscriberId SubscriberId { get; init; }
+        public Topic Topic { get; init; }
+        public SchemaName SchemaName { get; init; }
+        public QueueName QueueName { get; init; }
+        public SagaName SagaName { get; init; }
+        public FailureCount FailureCount { get; init; }
+        public ClassName ClassName { get; init; }
     }
-
 
     [TestMethod]
     public void Given_ClassWithBusTypes_When_RoundTripJson_Then_ValuesAreCorrect()
@@ -40,6 +41,7 @@ public class BusTypesJsonSerializationFixture
             QueueName = new("Far"),
             SagaName = new("Boo"),
             FailureCount = new(5),
+            ClassName =  new ClassName("Class"),
         };
 
         var serialized = JsonSerializer.Serialize(expected);
@@ -55,5 +57,6 @@ public class BusTypesJsonSerializationFixture
         Assert.AreEqual(expected.QueueName, actual.QueueName);
         Assert.AreEqual(expected.SagaName, actual.SagaName);
         Assert.AreEqual(expected.FailureCount, actual.FailureCount);
+        Assert.AreEqual(expected.ClassName, actual.ClassName);
     }
 }
