@@ -5,6 +5,7 @@
   </Configurations>
   <Folder Name="/DataAccessTests/">
     <Project Path="DataAccessTests/PeachtreeBus.DataAccessTests/PeachtreeBus.DataAccessTests.csproj" />
+    <Project Path="DataAccessTests/PeachtreeBus.DatabaseTesting.EfCore/PeachtreeBus.DatabaseTesting.EfCore.csproj" />
     <Project Path="DataAccessTests/PeachtreeBus.DatabaseTesting/PeachtreeBus.DatabaseTesting.csproj" />
     <Project Path="DataAccessTests/PeachtreeBus.EntityFrameworkCore.TestDatabase/PeachtreeBus.EntityFrameworkCore.TestDatabase.sqlproj" Type="42ea0dbd-9cf1-443e-919e-be9c484e4577" />
     <Project Path="DataAccessTests/PeachtreeBus.MsSql.DataAccessTests/PeachtreeBus.MsSql.DataAccessTests.csproj" />

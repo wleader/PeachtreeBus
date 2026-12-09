@@ -24,8 +24,7 @@ public static class AssemblyInitialize
             c.AddFakeLogging();
             c.AddScoped<IManagementDataAccess, MsSqlManagementDataAccess>();
             c.AddScoped<IBusDataAccess, MsSqlBusDataAccess>();
-            c.AddScoped<SharedDatabase>();
-            c.AddScoped<ISharedDatabase>(sp => sp.GetRequiredService<SharedDatabase>());
+            c.AddScoped<ISharedDatabase, SharedDatabase>();
             c.AddSingleton<IDbConnectionFactory, MsSqlConnectionFactory>();
             c.AddSingleton<IProvideDbConnectionString, ProvideDbConnectionString>();
             c.AddScoped<IDapperMethods, DapperMethods>();

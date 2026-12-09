@@ -27,6 +27,7 @@
 
     <ItemGroup>
       <ProjectReference Include="..\..\PeachtreeBus.PostgreSql.EfCore\PeachtreeBus.PostgreSql.EfCore.csproj" />
+      <ProjectReference Include="..\PeachtreeBus.DatabaseTesting.EfCore\PeachtreeBus.DatabaseTesting.EfCore.csproj" />
       <ProjectReference Include="..\PeachtreeBus.DatabaseTesting\PeachtreeBus.DatabaseTesting.csproj" />
     </ItemGroup>
 
