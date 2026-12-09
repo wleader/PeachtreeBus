@@ -31,9 +31,9 @@ public class InitializeDatabaseService(
 
     private IDatabaseContainer StartContainer()
     {
+        var c = databaseContainerBuilder.Build();
         try
         {
-            var c = databaseContainerBuilder.Build();
             c.StartAsync().GetAwaiter().GetResult();
             return c;
         }
