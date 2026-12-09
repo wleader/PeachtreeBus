@@ -11,12 +11,16 @@ public interface ITestSettings
     bool ReuseContainer { get; }
     bool PersistContainerData { get; }
     string DatabaseName { get; }
+    string ContainerImage { get; }
+    string DatabaseType { get; }
 }
 
-public class TestSettings(IConfigurationRoot config) : ITestSettings
+public abstract class TestSettings(IConfigurationRoot config) : ITestSettings
 {
-    protected IConfigurationRoot Config = config;
+    protected readonly IConfigurationRoot Config = config;
 
+    public abstract string DatabaseType { get; }
+    
     public string ConnectionString { get => string.IsNullOrWhiteSpace(field)
             ? throw new ApplicationException("ConnectionString for the test database has not be set.")
             : field; 
@@ -43,4 +47,8 @@ public class TestSettings(IConfigurationRoot config) : ITestSettings
         .GetSection("TestSettings")
         .GetValue<string>("DatabaseName")
         ?? throw new ApplicationException("DatabaseName is not configured.");
+    public string ContainerImage => Config
+        .GetSection("TestSettings")
+        .GetValue<string>("ContainerImage")
+        ?? throw new ApplicationException("ContainerImage is not configured.");
 }

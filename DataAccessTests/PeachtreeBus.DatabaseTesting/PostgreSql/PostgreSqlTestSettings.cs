@@ -13,6 +13,8 @@ public class PostgreSqlTestSettings(IConfigurationRoot config) : TestSettings(co
 {
     public string InitializeScript => field ??= GetInitializeScript();
 
+    public override string DatabaseType => "PostgreSQL";
+
     private string GetInitializeScript()
     {
         var file = Config["InitializeScript"] ?? throw new ApplicationException("InitializeScript not set in appsettings.json.");

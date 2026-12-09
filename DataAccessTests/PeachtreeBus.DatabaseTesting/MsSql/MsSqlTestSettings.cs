@@ -11,6 +11,8 @@ public interface IMsSqlTestSettings : ITestSettings
 
 public class MsSqlTestSettings(IConfigurationRoot config) : TestSettings(config), IMsSqlTestSettings
 {
+    public override string DatabaseType => "MicrosoftSQL";
+
     public string DacPacFile => field ??= GetDacpacFile();
 
     private string GetDacpacFile()
