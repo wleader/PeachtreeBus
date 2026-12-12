@@ -51,7 +51,7 @@ public interface IIncomingContext : IContext
     int MessagePriority { get; }
 
     /// <summary>
-    /// Any additional headers for the message that are povided by
+    /// Any additional headers for the message that are provided by
     /// the user of the messaging library.
     /// </summary>
     IReadOnlyUserHeaders UserHeaders { get; }
