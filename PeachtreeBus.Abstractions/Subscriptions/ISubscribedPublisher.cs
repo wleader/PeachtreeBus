@@ -1,4 +1,5 @@
-﻿using PeachtreeBus.Data;
+﻿using System.Threading;
+using PeachtreeBus.Data;
 using System.Threading.Tasks;
 
 namespace PeachtreeBus.Subscriptions;
@@ -14,5 +15,6 @@ public interface ISubscribedPublisher
         UtcDateTime? notBefore = null,
         int priority = 0,
         UserHeaders? userHeaders = null,
-        bool newConveration = false);
+        bool newConveration = false,
+        CancellationToken cancellationToken = default);
 }

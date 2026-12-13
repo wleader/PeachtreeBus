@@ -6,6 +6,7 @@ using PeachtreeBus.Sagas;
 using PeachtreeBus.Serialization;
 using PeachtreeBus.Telemetry;
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace PeachtreeBus.Queues
@@ -19,21 +20,22 @@ namespace PeachtreeBus.Queues
         /// <summary>
         /// Gets one message and deserializes it and its headers into a message context.
         /// </summary>
-        /// <param name="queueId"></param>
+        /// <param name="queueName"></param>
+        /// <param name="cancellationToken"></param>
         /// <returns></returns>
-        Task<QueueContext?> GetNext(QueueName queueName);
+        Task<QueueContext?> GetNext(QueueName queueName, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Marks a message as successfully processed.
         /// </summary>
-        /// <param name="messageContext"></param>
+        /// <param name="context"></param>
         Task Complete(QueueContext context);
 
         /// <summary>
         /// Sets a message to be processed later.
         /// </summary>
-        /// <param name="messageContext"></param>
-        /// <param name="seconds"></param>
+        /// <param name="context"></param>
+        /// <param name="milliseconds"></param>
         Task DelayMessage(QueueContext context, int milliseconds);
 
         /// <summary>
@@ -41,7 +43,7 @@ namespace PeachtreeBus.Queues
         /// Records the exception details.
         /// Marks the message failed if it exceeded the retry count.
         /// </summary>
-        /// <param name="messageContext"></param>
+        /// <param name="context"></param>
         /// <param name="exception"></param>
         Task Fail(QueueContext context, Exception exception);
 
@@ -79,33 +81,25 @@ namespace PeachtreeBus.Queues
         IQueueRetryStrategy retryStrategy,
         IClassNameService classNameService) : IQueueReader
     {
-        private readonly IBusDataAccess _dataAccess = dataAccess;
-        private readonly ILogger<QueueReader> _log = log;
-        private readonly IMeters _meters = meters;
-        private readonly ISerializer _serializer = serializer;
-        private readonly ISystemClock _clock = clock;
-        private readonly IQueueFailures _failures = failures;
-        private readonly IQueueRetryStrategy _retryStrategy = retryStrategy;
-        private readonly IClassNameService _classNameService = classNameService;
-
         /// <inheritdoc/>
-        public async Task<QueueContext?> GetNext(QueueName queueName)
+        public async Task<QueueContext?> GetNext(QueueName queueName, CancellationToken cancellationToken = default)
         {
             // get a message.
             // if it returned null there is no message to process currently.
-            var queueMessage = await _dataAccess.GetPendingQueued(queueName);
+            var queueMessage = await dataAccess.GetPendingQueued(queueName);
             if (queueMessage == null) return null;
 
             var result = new QueueContext()
             {
                 Data = queueMessage,
                 SourceQueue = queueName,
-                Message = null!
+                Message = null!,
+                CancellationToken = cancellationToken
             };
 
             if (result.Headers is null)
             {
-                _log.HeaderNotDeserializable(queueMessage.MessageId, queueName);
+                log.HeaderNotDeserializable(queueMessage.MessageId, queueName);
                 // this might not work, The body might deserialize but there won't be an
                 // IHandleMessages<System.Object> so it won't get handled. This really just gives
                 // us a chance to get farther and log more about the bad message.
@@ -114,20 +108,20 @@ namespace PeachtreeBus.Queues
             }
 
             // Deserialize the message.
-            var messageType = _classNameService.GetTypeForClassName(result.MessageClass);
+            var messageType = classNameService.GetTypeForClassName(result.MessageClass);
             if (messageType is null)
             {
-                _log.MessageClassNotRecognized(result.MessageClass, queueMessage.MessageId, queueName);
+                log.MessageClassNotRecognized(result.MessageClass, queueMessage.MessageId, queueName);
                 return result;
             }
 
             try
             {
-                result.Message = _serializer.Deserialize(queueMessage.Body, messageType);
+                result.Message = serializer.Deserialize(queueMessage.Body, messageType);
             }
             catch (Exception ex)
             {
-                _log.BodyNotDeserializable(queueMessage.MessageId, queueName, ex);
+                log.BodyNotDeserializable(queueMessage.MessageId, queueName, ex);
             }
 
             return result;
@@ -136,9 +130,9 @@ namespace PeachtreeBus.Queues
         /// <inheritdoc/>
         public async Task Complete(QueueContext messageContext)
         {
-            messageContext.Data.Completed = _clock.UtcNow;
-            _meters.CompleteMessage();
-            await _dataAccess.CompleteMessage(messageContext.Data, messageContext.SourceQueue);
+            messageContext.Data.Completed = clock.UtcNow;
+            meters.CompleteMessage();
+            await dataAccess.CompleteMessage(messageContext.Data, messageContext.SourceQueue);
         }
 
         /// <inheritdoc/>
@@ -148,22 +142,22 @@ namespace PeachtreeBus.Queues
             context.Headers.ExceptionDetails = exception.ToString();
             context.Data.Headers = context.Headers;
 
-            var retryResult = _retryStrategy.DetermineRetry(context, exception, context.Data.Retries);
+            var retryResult = retryStrategy.DetermineRetry(context, exception, context.Data.Retries);
 
             if (retryResult.ShouldRetry)
             {
-                context.Data.NotBefore = _clock.UtcNow.Add(retryResult.Delay);
-                _log.MessageWillBeRetried(context.Data.MessageId, context.SourceQueue, context.Data.NotBefore);
-                _meters.RetryMessage();
-                await _dataAccess.UpdateMessage(context.Data, context.SourceQueue);
+                context.Data.NotBefore = clock.UtcNow.Add(retryResult.Delay);
+                log.MessageWillBeRetried(context.Data.MessageId, context.SourceQueue, context.Data.NotBefore);
+                meters.RetryMessage();
+                await dataAccess.UpdateMessage(context.Data, context.SourceQueue);
             }
             else
             {
-                _log.MessageFailed(context.Data.MessageId, context.SourceQueue);
-                context.Data.Failed = _clock.UtcNow;
-                _meters.FailMessage();
-                await _dataAccess.FailMessage(context.Data, context.SourceQueue);
-                await _failures.Failed(context, context.Message, exception);
+                log.MessageFailed(context.Data.MessageId, context.SourceQueue);
+                context.Data.Failed = clock.UtcNow;
+                meters.FailMessage();
+                await dataAccess.FailMessage(context.Data, context.SourceQueue);
+                await failures.Failed(context, context.Message, exception);
             }
         }
 
@@ -187,8 +181,8 @@ namespace PeachtreeBus.Queues
                 message: "Saga<>.SagaName must not return an uninitialized SagaName.");
 
             // fetch the data from the DB.
-            _log.LoadingSagaData(sagaName, context.SagaKey);
-            context.SagaData = await _dataAccess.GetSagaData(sagaName, context.SagaKey);
+            log.LoadingSagaData(sagaName, context.SagaKey);
+            context.SagaData = await dataAccess.GetSagaData(sagaName, context.SagaKey);
 
             if (context.SagaBlocked) return;
 
@@ -216,7 +210,7 @@ namespace PeachtreeBus.Queues
                 // deserialize
                 // try catch needed? Probably better to throw and let the error handling deal with it.
                 // Someone may have to fix the saga data and retry the failed message though.
-                dataObject = _serializer.Deserialize(context.SagaData.Data, sagaDataType);
+                dataObject = serializer.Deserialize(context.SagaData.Data, sagaDataType);
             }
 
             // assign the data to the saga.
@@ -247,15 +241,15 @@ namespace PeachtreeBus.Queues
             completeProperty = UnreachableException.ThrowIfNull(completeProperty,
                 message: "Saga<> must have a SagaComplete property that is of type bool.");
 
-            bool IsComplete = completeProperty.GetValue(saga) is bool completeValue && completeValue;
-            if (IsComplete)
+            var isComplete = completeProperty.GetValue(saga) is true;
+            if (isComplete)
             {
-                _log.DeletingSagaData(sagaName, context.SagaKey);
-                await _dataAccess.DeleteSagaData(sagaName, context.SagaKey);
+                log.DeletingSagaData(sagaName, context.SagaKey);
+                await dataAccess.DeleteSagaData(sagaName, context.SagaKey);
                 return;
             }
 
-            _log.SavingSagaData(sagaName, context.SagaKey);
+            log.SavingSagaData(sagaName, context.SagaKey);
 
             // the saga is not complete, serialize it.
             var dataProperty = sagaType.GetProperty("Data");
@@ -267,7 +261,7 @@ namespace PeachtreeBus.Queues
             dataObject = UnreachableException.ThrowIfNull(dataObject,
                 message: "Saga<TSagaData> type parameter must be a reference type (where TSagaData : class, new()).");
 
-            var serializedData = _serializer.Serialize(dataObject, dataProperty.PropertyType);
+            var serializedData = serializer.Serialize(dataObject, dataProperty.PropertyType);
 
             if (context.SagaData == null)
             {
@@ -278,28 +272,28 @@ namespace PeachtreeBus.Queues
                     SagaId = UniqueIdentity.New(),
                     Key = context.SagaKey,
                     Data = serializedData,
-                    MetaData = new(_clock.UtcNow, _clock.UtcNow),
+                    MetaData = new(clock.UtcNow, clock.UtcNow),
                     Blocked = false,
                 };
 
                 // if two start messages are processed at the same time, two inserts could occur on different threads.
                 // if that happens, the second insert is expected to throw a duplicate key constraint violation.
-                await _dataAccess.InsertSagaData(context.SagaData, sagaName);
+                await dataAccess.InsertSagaData(context.SagaData, sagaName);
             }
             else
             {
                 // update the existing row.
                 context.SagaData.Data = serializedData;
-                context.SagaData.MetaData = context.SagaData.MetaData with { LastMessageTime = _clock.UtcNow };
-                await _dataAccess.UpdateSagaData(context.SagaData, sagaName);
+                context.SagaData.MetaData = context.SagaData.MetaData with { LastMessageTime = clock.UtcNow };
+                await dataAccess.UpdateSagaData(context.SagaData, sagaName);
             }
         }
 
         /// <inheritdoc/>
         public async Task DelayMessage(QueueContext messageContext, int milliseconds)
         {
-            messageContext.Data.NotBefore = _clock.UtcNow.AddMilliseconds(milliseconds);
-            await _dataAccess.UpdateMessage(messageContext.Data, messageContext.SourceQueue);
+            messageContext.Data.NotBefore = clock.UtcNow.AddMilliseconds(milliseconds);
+            await dataAccess.UpdateMessage(messageContext.Data, messageContext.SourceQueue);
         }
     }
 }

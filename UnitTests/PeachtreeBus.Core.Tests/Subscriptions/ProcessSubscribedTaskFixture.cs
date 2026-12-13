@@ -7,6 +7,7 @@ using PeachtreeBus.Subscriptions;
 using PeachtreeBus.Telemetry;
 using PeachtreeBus.Testing;
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace PeachtreeBus.Core.Tests.Subscriptions;
@@ -24,8 +25,8 @@ public class ProcessSubscribedTaskFixture
 
     private SubscribedContext? _context;
 
-    private bool _savepointCreated = false;
-    private bool _pipelineInvoked = false;
+    private bool _savepointCreated;
+    private bool _pipelineInvoked;
 
     [TestInitialize]
     public void Initialize()
@@ -144,7 +145,7 @@ public class ProcessSubscribedTaskFixture
         _dataAccess.Setup(x => x.RollbackToSavepoint("BeforeSubscriptionHandler"))
             .Throws(rollbackException);
 
-        var thrown = await Assert.ThrowsExactlyAsync<AggregateException>(_task.RunOne);
+        var thrown = await Assert.ThrowsExactlyAsync<AggregateException>(() => _task.RunOne(CancellationToken.None));
         CollectionAssert.Contains(thrown.InnerExceptions, ex);
         CollectionAssert.Contains(thrown.InnerExceptions, rollbackException);
     }

@@ -11,6 +11,7 @@ using PeachtreeBus.Sagas;
 using PeachtreeBus.Serialization;
 using PeachtreeBus.Telemetry;
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using RetryResult = PeachtreeBus.Errors.RetryResult;
 
@@ -19,134 +20,134 @@ namespace PeachtreeBus.Core.Tests.Queues;
 [TestClass]
 public class QueueReaderFixture
 {
-    private QueueReader reader = default!;
-    private readonly Mock<IBusDataAccess> dataAccess = new();
-    private readonly Mock<ILogger<QueueReader>> log = new();
-    private readonly Mock<IMeters> meters = new();
-    private readonly Mock<ISerializer> serializer = new();
-    private readonly Mock<IQueueFailures> failures = new();
-    private readonly Mock<IQueueRetryStrategy> retryStrategy = new();
-    private readonly FakeClock clock = new();
-    private readonly ClassNameService classNameService = new();
+    private QueueReader _reader = null!;
+    private readonly Mock<IBusDataAccess> _dataAccess = new();
+    private readonly Mock<ILogger<QueueReader>> _log = new();
+    private readonly Mock<IMeters> _meters = new();
+    private readonly Mock<ISerializer> _serializer = new();
+    private readonly Mock<IQueueFailures> _failures = new();
+    private readonly Mock<IQueueRetryStrategy> _retryStrategy = new();
+    private readonly FakeClock _clock = new();
+    private readonly ClassNameService _classNameService = new();
 
-    private QueueContext Context = default!;
+    private QueueContext _context = null!;
 
-    private QueueData GetPendingResult = default!;
-    private TestSagaMessage1 DeserializeMessageResult = default!;
-    private RetryResult DetermineRetryResult;
-    private SerializedData SerializeSagaDataResult;
+    private QueueData _getPendingResult = null!;
+    private TestSagaMessage1 _deserializeMessageResult = null!;
+    private RetryResult _determineRetryResult;
+    private SerializedData _serializeSagaDataResult;
 
     [TestInitialize]
     public void TestInitialize()
     {
-        clock.Reset();
+        _clock.Reset();
 
         // default mock return values.
-        DeserializeMessageResult = new();
-        DetermineRetryResult = new(true, TimeSpan.Zero);
-        SerializeSagaDataResult = TestData.DefaultSagaData;
-        GetPendingResult = TestData.CreateQueueData(
+        _deserializeMessageResult = new();
+        _determineRetryResult = new(true, TimeSpan.Zero);
+        _serializeSagaDataResult = TestData.DefaultSagaData;
+        _getPendingResult = TestData.CreateQueueData(
             id: new(678890),
             priority: 12,
             headers: new() { MessageClass = typeof(TestSagaMessage1).GetClassName() });
-        Context = TestData.CreateQueueContext(
+        _context = TestData.CreateQueueContext(
             messageData: TestData.CreateQueueData(
                 id: new(12345),
-                notBefore: clock.UtcNow));
+                notBefore: _clock.UtcNow));
 
-        dataAccess.Reset();
-        log.Reset();
-        meters.Reset();
-        serializer.Reset();
-        failures.Reset();
-        retryStrategy.Reset();
+        _dataAccess.Reset();
+        _log.Reset();
+        _meters.Reset();
+        _serializer.Reset();
+        _failures.Reset();
+        _retryStrategy.Reset();
 
-        serializer.Setup(s => s.Serialize(It.IsAny<object>(), typeof(TestSagaData)))
-            .Returns(() => SerializeSagaDataResult);
+        _serializer.Setup(s => s.Serialize(It.IsAny<object>(), typeof(TestSagaData)))
+            .Returns(() => _serializeSagaDataResult);
 
-        dataAccess.Setup(d => d.GetPendingQueued(TestData.DefaultQueueName))
-            .ReturnsAsync(() => GetPendingResult);
+        _dataAccess.Setup(d => d.GetPendingQueued(TestData.DefaultQueueName))
+            .ReturnsAsync(() => _getPendingResult);
 
-        serializer.Setup(s => s.Deserialize(It.IsAny<SerializedData>(), typeof(TestSagaMessage1)))
-            .Returns(() => DeserializeMessageResult);
+        _serializer.Setup(s => s.Deserialize(It.IsAny<SerializedData>(), typeof(TestSagaMessage1)))
+            .Returns(() => _deserializeMessageResult);
 
-        retryStrategy.Setup(r => r.DetermineRetry(It.IsAny<QueueContext>(), It.IsAny<Exception>(), It.IsAny<FailureCount>()))
-            .Returns(() => DetermineRetryResult);
+        _retryStrategy.Setup(r => r.DetermineRetry(It.IsAny<QueueContext>(), It.IsAny<Exception>(), It.IsAny<FailureCount>()))
+            .Returns(() => _determineRetryResult);
 
-        reader = new QueueReader(
-            dataAccess.Object,
-            log.Object,
-            meters.Object,
-            serializer.Object,
-            clock,
-            failures.Object,
-            retryStrategy.Object,
-            classNameService);
+        _reader = new QueueReader(
+            _dataAccess.Object,
+            _log.Object,
+            _meters.Object,
+            _serializer.Object,
+            _clock,
+            _failures.Object,
+            _retryStrategy.Object,
+            _classNameService);
     }
 
     [TestMethod]
     public async Task Given_DataAccessUpdateThrows_When_Delay_Throws()
     {
-        dataAccess.Setup(d => d.UpdateMessage(It.IsAny<QueueData>(), It.IsAny<QueueName>()))
+        _dataAccess.Setup(d => d.UpdateMessage(It.IsAny<QueueData>(), It.IsAny<QueueName>()))
             .Throws(new ApplicationException());
 
         await Assert.ThrowsExactlyAsync<ApplicationException>(() =>
-            reader.DelayMessage(Context, 1000));
+            _reader.DelayMessage(_context, 1000));
     }
 
     [TestMethod]
     public async Task When_Delay_Then_DataAccessUpdate()
     {
-        var expectedTime = Context.Data.NotBefore.AddMilliseconds(1000);
+        var expectedTime = _context.Data.NotBefore.AddMilliseconds(1000);
 
-        dataAccess.Setup(x => x.UpdateMessage(Context.Data, Context.SourceQueue))
-            .Callback((QueueData m, QueueName n) =>
+        _dataAccess.Setup(x => x.UpdateMessage(_context.Data, _context.SourceQueue))
+            .Callback((QueueData m, QueueName _) =>
             {
                 Assert.AreEqual(expectedTime, m.NotBefore);
             })
             .Returns(Task.CompletedTask);
 
-        await reader.DelayMessage(Context, 1000);
+        await _reader.DelayMessage(_context, 1000);
 
-        dataAccess.Verify(x => x.UpdateMessage(Context.Data, Context.SourceQueue), Times.Once);
-        Assert.AreEqual(1, dataAccess.Invocations.Count);
+        _dataAccess.Verify(x => x.UpdateMessage(_context.Data, _context.SourceQueue), Times.Once);
+        Assert.AreEqual(1, _dataAccess.Invocations.Count);
     }
 
     [TestMethod]
     public async Task Given_SagaComplete_When_SaveSaga_Then_DeletesCompleteSaga()
     {
-        var expectedKey = Context.SagaKey;
+        var expectedKey = _context.SagaKey;
         var testSaga = new TestSaga { SagaComplete = true };
 
-        await reader.SaveSaga(testSaga, Context);
+        await _reader.SaveSaga(testSaga, _context);
 
-        dataAccess.Verify(d => d.DeleteSagaData(testSaga.SagaName, expectedKey), Times.Once);
+        _dataAccess.Verify(d => d.DeleteSagaData(testSaga.SagaName, expectedKey), Times.Once);
     }
 
     [TestMethod]
     public async Task Given_NoExistingSagaData_When_SaveSaga_Then_InsertsNewSagaData()
     {
-        Context.SagaKey = TestData.DefaultSagaKey;
-        Context.SagaData = null;
+        _context.SagaKey = TestData.DefaultSagaKey;
+        _context.SagaData = null;
 
         var testSaga = new TestSaga { SagaComplete = false };
 
-        dataAccess.Setup(d => d.InsertSagaData(It.IsAny<SagaData>(), testSaga.SagaName))
-            .Callback((SagaData d, SagaName n) =>
+        _dataAccess.Setup(d => d.InsertSagaData(It.IsAny<SagaData>(), testSaga.SagaName))
+            .Callback((SagaData d, SagaName _) =>
             {
-                Assert.AreSame(Context.SagaData, d);
+                Assert.AreSame(_context.SagaData, d);
                 Assert.AreEqual(TestData.DefaultSagaData, d.Data);
                 Assert.AreEqual(TestData.DefaultSagaKey, d.Key);
-                Assert.AreEqual(clock.UtcNow, d.MetaData.Started.Value);
-                Assert.AreEqual(clock.UtcNow, d.MetaData.LastMessageTime.Value);
+                Assert.AreEqual(_clock.UtcNow, d.MetaData.Started.Value);
+                Assert.AreEqual(_clock.UtcNow, d.MetaData.LastMessageTime.Value);
             })
             .Returns(Task.FromResult<Identity>(new(1)));
 
-        await reader.SaveSaga(testSaga, Context);
+        await _reader.SaveSaga(testSaga, _context);
 
-        Assert.IsNotNull(Context.SagaData);
-        dataAccess.Verify(d => d.InsertSagaData(Context.SagaData, testSaga.SagaName), Times.Once);
-        Assert.AreEqual(1, dataAccess.Invocations.Count);
+        Assert.IsNotNull(_context.SagaData);
+        _dataAccess.Verify(d => d.InsertSagaData(_context.SagaData, testSaga.SagaName), Times.Once);
+        Assert.AreEqual(1, _dataAccess.Invocations.Count);
     }
 
     [TestMethod]
@@ -154,71 +155,71 @@ public class QueueReaderFixture
     {
         var sagaDataId = new Identity(100);
 
-        Context.SagaKey = TestData.DefaultSagaKey;
-        Context.SagaData = new()
+        _context.SagaKey = TestData.DefaultSagaKey;
+        _context.SagaData = new()
         {
-            Key = Context.SagaKey,
+            Key = _context.SagaKey,
             Data = new("DataToBeReplaced"),
             Id = sagaDataId,
             SagaId = UniqueIdentity.New(),
             MetaData = TestData.CreateSagaMetaData(
-                lastMessageTime: clock.UtcNow.AddDays(-1)),
+                lastMessageTime: _clock.UtcNow.AddDays(-1)),
             Blocked = false,
         };
 
         var testSaga = new TestSaga { SagaComplete = false };
 
-        dataAccess.Setup(d => d.UpdateSagaData(Context.SagaData, testSaga.SagaName))
-            .Callback((SagaData data, SagaName name) =>
+        _dataAccess.Setup(d => d.UpdateSagaData(_context.SagaData, testSaga.SagaName))
+            .Callback((SagaData data, SagaName _) =>
             {
-                Assert.AreEqual(clock.UtcNow, data.MetaData.LastMessageTime.Value);
+                Assert.AreEqual(_clock.UtcNow, data.MetaData.LastMessageTime.Value);
                 Assert.AreEqual(TestData.DefaultSagaData, data.Data);
                 Assert.AreEqual(TestData.DefaultSagaKey, data.Key);
                 Assert.AreEqual(sagaDataId, data.Id);
             });
 
-        await reader.SaveSaga(testSaga, Context);
+        await _reader.SaveSaga(testSaga, _context);
 
-        dataAccess.Verify(d => d.UpdateSagaData(Context.SagaData, testSaga.SagaName), Times.Once);
-        Assert.AreEqual(1, dataAccess.Invocations.Count);
+        _dataAccess.Verify(d => d.UpdateSagaData(_context.SagaData, testSaga.SagaName), Times.Once);
+        Assert.AreEqual(1, _dataAccess.Invocations.Count);
     }
 
     [TestMethod]
     public async Task Given_GetSagaDataReturnsNull_When_LoadSaga_Then_NewSagaDataIsCreated()
     {
         var testSaga = new TestSaga() { Data = null! };
-        Context.SagaKey = TestData.DefaultSagaKey;
+        _context.SagaKey = TestData.DefaultSagaKey;
 
-        dataAccess.Setup(d => d.GetSagaData(testSaga.SagaName, Context.SagaKey))
+        _dataAccess.Setup(d => d.GetSagaData(testSaga.SagaName, _context.SagaKey))
             .ReturnsAsync((SagaData)null!);
 
-        await reader.LoadSaga(testSaga, Context);
+        await _reader.LoadSaga(testSaga, _context);
 
-        serializer.Verify(d => d.Deserialize(It.IsAny<SerializedData>(), typeof(TestSagaData)), Times.Never);
-        Assert.IsNotNull(testSaga?.Data);
+        _serializer.Verify(d => d.Deserialize(It.IsAny<SerializedData>(), typeof(TestSagaData)), Times.Never);
+        Assert.IsNotNull(testSaga.Data);
     }
 
     [TestMethod]
     public async Task Given_GetSagaDataReturnsValue_When_LoadSaga_Then_DataIsDeserialized()
     {
-        var testSaga = new TestSaga { };
+        var testSaga = new TestSaga();
 
-        Context.SagaKey = TestData.DefaultSagaKey;
+        _context.SagaKey = TestData.DefaultSagaKey;
         var sagaData = new SagaData()
         {
             Blocked = false,
             Data = TestData.DefaultSagaData,
-            Key = Context.SagaKey,
+            Key = _context.SagaKey,
             SagaId = UniqueIdentity.New(),
             MetaData = TestData.CreateSagaMetaData(),
         };
-        dataAccess.Setup(d => d.GetSagaData(testSaga.SagaName, Context.SagaKey))
+        _dataAccess.Setup(d => d.GetSagaData(testSaga.SagaName, _context.SagaKey))
             .ReturnsAsync(sagaData);
 
         var data = new TestSagaData();
-        serializer.Setup(s => s.Deserialize(sagaData.Data, typeof(TestSagaData))).Returns(data);
+        _serializer.Setup(s => s.Deserialize(sagaData.Data, typeof(TestSagaData))).Returns(data);
 
-        await reader.LoadSaga(testSaga, Context);
+        await _reader.LoadSaga(testSaga, _context);
 
         Assert.AreSame(data, testSaga.Data);
     }
@@ -226,9 +227,9 @@ public class QueueReaderFixture
     [TestMethod]
     public async Task Given_SagaBlocked_When_LoadSaga_Then_DataPropertyIsNull()
     {
-        Context.SagaKey = TestData.DefaultSagaKey;
+        _context.SagaKey = TestData.DefaultSagaKey;
 
-        var testSaga = new TestSaga { Data = default! };
+        var testSaga = new TestSaga { Data = null! };
 
         var sagaData = new SagaData
         {
@@ -239,149 +240,158 @@ public class QueueReaderFixture
             SagaId = UniqueIdentity.New(),
         };
 
-        dataAccess.Setup(d => d.GetSagaData(testSaga.SagaName, Context.SagaKey))
+        _dataAccess.Setup(d => d.GetSagaData(testSaga.SagaName, _context.SagaKey))
             .ReturnsAsync(sagaData);
 
-        await reader.LoadSaga(testSaga, Context);
+        await _reader.LoadSaga(testSaga, _context);
 
-        serializer.Verify(s => s.Deserialize(sagaData.Data, typeof(TestSagaData)), Times.Never);
-        Assert.IsNull(testSaga?.Data);
-        Assert.IsTrue(Context.SagaData!.Blocked);
+        _serializer.Verify(s => s.Deserialize(sagaData.Data, typeof(TestSagaData)), Times.Never);
+        Assert.IsNull(testSaga.Data);
+        Assert.IsTrue(_context.SagaData!.Blocked);
     }
 
     [TestMethod]
     public async Task Given_RetryStrategyReturnsRetry_When_MessageFails_Then_MessageIsUpdated()
     {
         var delay = TimeSpan.FromSeconds(5);
-        DetermineRetryResult = new(true, delay);
-        Context.Data.Retries = 0;
-        UtcDateTime expectedNotBefore = clock.UtcNow.Add(delay);
+        _determineRetryResult = new(true, delay);
+        _context.Data.Retries = 0;
+        UtcDateTime expectedNotBefore = _clock.UtcNow.Add(delay);
 
         var exception = new ApplicationException();
 
-        dataAccess.Setup(c => c.UpdateMessage(Context.Data, Context.SourceQueue))
-            .Callback((QueueData m, QueueName n) =>
+        _dataAccess.Setup(c => c.UpdateMessage(_context.Data, _context.SourceQueue))
+            .Callback((QueueData m, QueueName _) =>
             {
                 Assert.AreEqual(1, m.Retries);
                 Assert.AreEqual(expectedNotBefore, m.NotBefore);
-                Assert.AreSame(Context.Headers, m.Headers);
-                Assert.AreEqual(exception.ToString(), m.Headers?.ExceptionDetails);
+                Assert.AreSame(_context.Headers, m.Headers);
+                Assert.AreEqual(exception.ToString(), m.Headers.ExceptionDetails);
             })
             .Returns(Task.CompletedTask);
 
-        await reader.Fail(Context, exception);
+        await _reader.Fail(_context, exception);
 
-        dataAccess.Verify(d => d.UpdateMessage(Context.Data, Context.SourceQueue), Times.Once);
-        Assert.AreEqual(1, dataAccess.Invocations.Count);
+        _dataAccess.Verify(d => d.UpdateMessage(_context.Data, _context.SourceQueue), Times.Once);
+        Assert.AreEqual(1, _dataAccess.Invocations.Count);
     }
 
     [TestMethod]
     public async Task Given_RetryStrategyReturnsFail_When_Fail_Then_MessagesIsFailed()
     {
-        DetermineRetryResult = new(false, TimeSpan.FromHours(1));
-        var expectedMessageId = Context.Data.Id;
+        _determineRetryResult = new(false, TimeSpan.FromHours(1));
+        var expectedMessageId = _context.Data.Id;
         var exception = new ApplicationException();
 
-        dataAccess.Setup(c => c.FailMessage(Context.Data, Context.SourceQueue))
-            .Callback((QueueData m, QueueName n) =>
+        _dataAccess.Setup(c => c.FailMessage(_context.Data, _context.SourceQueue))
+            .Callback((QueueData m, QueueName _) =>
             {
                 Assert.AreEqual(expectedMessageId, m.Id);
                 Assert.AreEqual(exception.ToString(), m.Headers.ExceptionDetails);
             })
             .Returns(Task.CompletedTask);
 
-        await reader.Fail(Context, new ApplicationException());
+        await _reader.Fail(_context, new ApplicationException());
 
-        dataAccess.Verify(d => d.FailMessage(Context.Data, Context.SourceQueue), Times.Once);
-        Assert.AreEqual(1, dataAccess.Invocations.Count);
-        meters.Verify(c => c.FailMessage(), Times.Once);
+        _dataAccess.Verify(d => d.FailMessage(_context.Data, _context.SourceQueue), Times.Once);
+        Assert.AreEqual(1, _dataAccess.Invocations.Count);
+        _meters.Verify(c => c.FailMessage(), Times.Once);
     }
 
     [TestMethod]
     public async Task When_Complete_Then_Completes()
     {
-        dataAccess.Setup(d => d.CompleteMessage(Context.Data, Context.SourceQueue))
-            .Callback((QueueData m, QueueName n) =>
+        _dataAccess.Setup(d => d.CompleteMessage(_context.Data, _context.SourceQueue))
+            .Callback((QueueData m, QueueName _) =>
             {
-                Assert.AreEqual(clock.UtcNow, m.Completed);
+                Assert.AreEqual(_clock.UtcNow, m.Completed);
             })
             .Returns(Task.CompletedTask);
 
-        await reader.Complete(Context);
+        await _reader.Complete(_context);
 
-        meters.Verify(c => c.CompleteMessage(), Times.Once);
-        dataAccess.Verify(d => d.CompleteMessage(Context.Data, Context.SourceQueue), Times.Once);
-        Assert.AreEqual(1, dataAccess.Invocations.Count);
+        _meters.Verify(c => c.CompleteMessage(), Times.Once);
+        _dataAccess.Verify(d => d.CompleteMessage(_context.Data, _context.SourceQueue), Times.Once);
+        Assert.AreEqual(1, _dataAccess.Invocations.Count);
     }
 
     [TestMethod]
     public async Task Given_GetPendingReturnsNull_When_GetNext_Then_ReturnsNull()
     {
-        dataAccess.Setup(d => d.GetPendingQueued(TestData.DefaultQueueName))
+        _dataAccess.Setup(d => d.GetPendingQueued(TestData.DefaultQueueName))
             .ReturnsAsync((QueueData)null!);
 
-        Assert.IsNull(await reader.GetNext(TestData.DefaultQueueName));
+        Assert.IsNull(await _reader.GetNext(TestData.DefaultQueueName));
     }
 
     [TestMethod]
     public async Task Given_ValidData_When_GetNext_Then_ContextSetup()
     {
-        var context = await reader.GetNext(TestData.DefaultQueueName);
+        var context = await _reader.GetNext(TestData.DefaultQueueName);
 
         Assert.IsNotNull(context);
-        Assert.AreSame(GetPendingResult, context.Data);
+        Assert.AreSame(_getPendingResult, context.Data);
         Assert.AreEqual(TestData.DefaultQueueName, context.SourceQueue);
         Assert.IsFalse(context.SagaBlocked);
-        Assert.AreSame(DeserializeMessageResult, context.Message);
+        Assert.AreSame(_deserializeMessageResult, context.Message);
     }
 
     [TestMethod]
-    public async Task Given_UndeserializableHeaders_When_GetNext_Then_ContextSetup_And_ContextMessageIsNull()
+    public async Task Given_CancellationToken_When_GetNext_Then_ContextHasCancellationToken()
     {
-        GetPendingResult.Headers = null!;
+        var cts = new CancellationTokenSource();
+        var context = await _reader.GetNext(TestData.DefaultQueueName, cts.Token);
+        Assert.IsNotNull(context);
+        Assert.AreEqual(cts.Token, context.CancellationToken);
+    }
 
-        serializer.Setup(s => s.Deserialize(GetPendingResult.Body, typeof(object)))
+    [TestMethod]
+    public async Task Given_HeadersThatFailToDeserialize_When_GetNext_Then_ContextSetup_And_ContextMessageIsNull()
+    {
+        _getPendingResult.Headers = null!;
+
+        _serializer.Setup(s => s.Deserialize(_getPendingResult.Body, typeof(object)))
             .Returns(null!);
 
-        var context = await reader.GetNext(TestData.DefaultQueueName);
+        var context = await _reader.GetNext(TestData.DefaultQueueName);
 
         Assert.IsNotNull(context);
-        Assert.AreSame(GetPendingResult, context.Data);
+        Assert.AreSame(_getPendingResult, context.Data);
         Assert.AreEqual(TestData.DefaultQueueName, context.SourceQueue);
         Assert.IsFalse(context.SagaBlocked);
-        Assert.IsNull(context?.Message);
+        Assert.IsNull(context.Message);
     }
 
     [TestMethod]
     public async Task Given_UnrecognizedMessageClass_When_GetNext_Then_ContextSetup_And_ContextMessageIsNull()
     {
-        GetPendingResult.Headers = new()
+        _getPendingResult.Headers = new()
         {
             MessageClass = new("PeachtreeBus.Tests.Sagas.TestSagaNotARealMessage, PeachtreeBus.Tests")
         };
 
-        var context = await reader.GetNext(TestData.DefaultQueueName);
+        var context = await _reader.GetNext(TestData.DefaultQueueName);
 
         Assert.IsNotNull(context);
-        Assert.AreSame(GetPendingResult, context.Data);
+        Assert.AreSame(_getPendingResult, context.Data);
         Assert.AreEqual(TestData.DefaultQueueName, context.SourceQueue);
         Assert.IsFalse(context.SagaBlocked);
-        Assert.IsNull(context?.Message);
+        Assert.IsNull(context.Message);
     }
 
     [TestMethod]
-    public async Task Given_UndeserializableBody_When_GetNext_Then_ContextSetup_And_ContextMessageIsNull()
+    public async Task Given_BodyThatFailsToDeserialize_When_GetNext_Then_ContextSetup_And_ContextMessageIsNull()
     {
-        serializer.Setup(s => s.Deserialize(It.IsAny<SerializedData>(), typeof(TestSagaMessage1)))
+        _serializer.Setup(s => s.Deserialize(It.IsAny<SerializedData>(), typeof(TestSagaMessage1)))
             .Throws(new Exception("Test Exception"));
 
-        var context = await reader.GetNext(TestData.DefaultQueueName);
+        var context = await _reader.GetNext(TestData.DefaultQueueName);
 
         Assert.IsNotNull(context);
-        Assert.AreSame(GetPendingResult, context.Data);
+        Assert.AreSame(_getPendingResult, context.Data);
         Assert.AreEqual(TestData.DefaultQueueName, context.SourceQueue);
         Assert.IsFalse(context.SagaBlocked);
-        Assert.IsNull(context?.Message);
+        Assert.IsNull(context.Message);
     }
 
     [TestMethod]
@@ -389,12 +399,12 @@ public class QueueReaderFixture
     {
         var context = TestData.CreateQueueContext();
 
-        DetermineRetryResult = new(false, TimeSpan.Zero);
+        _determineRetryResult = new(false, TimeSpan.Zero);
 
         var exception = new ApplicationException();
 
-        await reader.Fail(context, exception);
-        failures.Verify(f => f.Failed(context, context.Message, exception), Times.Once());
+        await _reader.Fail(context, exception);
+        _failures.Verify(f => f.Failed(context, context.Message, exception), Times.Once());
     }
 
     [TestMethod]
@@ -404,9 +414,9 @@ public class QueueReaderFixture
 
         var exception = new ApplicationException();
 
-        DetermineRetryResult = new(true, TimeSpan.FromSeconds(5));
+        _determineRetryResult = new(true, TimeSpan.FromSeconds(5));
 
-        await reader.Fail(context, exception);
-        failures.Verify(f => f.Failed(context, context.Message, exception), Times.Never());
+        await _reader.Fail(context, exception);
+        _failures.Verify(f => f.Failed(context, context.Message, exception), Times.Never());
     }
 }

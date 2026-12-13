@@ -2,6 +2,7 @@
 using PeachtreeBus.Data;
 using PeachtreeBus.Tasks;
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace PeachtreeBus.Subscriptions;
@@ -28,16 +29,12 @@ public class CleanSubscribedCompletedTask(
     ISystemClock clock)
     : ICleanSubscribedCompletedTask
 {
-    private readonly IBusConfiguration _busConfiguration = configuration;
-    private readonly IBusDataAccess _dataAccess = dataAccess;
-    private readonly ISystemClock _clock = clock;
-
-    public async Task<bool> RunOne()
+    public async Task<bool> RunOne(CancellationToken cancellationToken)
     {
-        var config = _busConfiguration.SubscriptionConfiguration;
-        if (config is null || config.CleanCompleted == false) return false;
-        var olderThan = _clock.UtcNow.Subtract(config.CleanCompleteAge);
-        var rows = await _dataAccess.CleanSubscribedCompleted(olderThan, config.CleanMaxRows);
+        var config = configuration.SubscriptionConfiguration;
+        if (config is null || !config.CleanCompleted) return false;
+        var olderThan = clock.UtcNow.Subtract(config.CleanCompleteAge);
+        var rows = await dataAccess.CleanSubscribedCompleted(olderThan, config.CleanMaxRows);
         return rows > 0;
     }
 }

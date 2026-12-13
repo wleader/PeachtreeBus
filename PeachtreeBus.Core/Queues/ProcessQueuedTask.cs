@@ -3,6 +3,7 @@ using PeachtreeBus.Data;
 using PeachtreeBus.Tasks;
 using PeachtreeBus.Telemetry;
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace PeachtreeBus.Queues;
@@ -19,28 +20,20 @@ public class ProcessQueuedTask(
     IQueuePipelineInvoker pipelineInvoker)
     : IProcessQueuedTask
 {
-    private readonly IBusConfiguration _configuration = configuration;
-    private readonly ISystemClock _clock = clock;
-    private readonly ILogger<ProcessQueuedTask> _log = log;
-    private readonly IQueueReader _queueReader = queueReader;
-    private readonly IMeters _meters = meters;
-    private readonly IBusDataAccess _dataAccess = dataAccess;
-    private readonly IQueuePipelineInvoker _pipelineInvoker = pipelineInvoker;
-
     private const string SavepointName = "BeforeMessageHandler";
 
-    public async Task<bool> RunOne()
+    public async Task<bool> RunOne(CancellationToken cancellationToken = default)
     {
-        var queueConfig = _configuration.QueueConfiguration;
+        var queueConfig = configuration.QueueConfiguration;
 
         if (queueConfig is null) return false;
 
         // make a note of when we started, so that we can back-date the activity
         // if we found a message to process.
-        var started = _clock.UtcNow;
+        var started = clock.UtcNow;
 
         // get a message.
-        var context = await _queueReader.GetNext(queueConfig.QueueName);
+        var context = await queueReader.GetNext(queueConfig.QueueName, cancellationToken);
 
         // if no messages, roll back the transaction, and end the task runner.
         if (context == null)
@@ -51,45 +44,45 @@ public class ProcessQueuedTask(
         using var activity = new ReceiveActivity(context, started);
 
         // we found a message to process.
-        _log.ProcessingMessage(context.MessageId, context.MessageClass);
+        log.ProcessingMessage(context.MessageId, context.MessageClass);
 
         try
         {
-            _meters.StartMessage();
+            meters.StartMessage();
 
             // creat a save point. If anything goes wrong we can roll back to here,
             // increment the retry count and try again later.
-            _dataAccess.CreateSavepoint(SavepointName);
+            dataAccess.CreateSavepoint(SavepointName);
 
-            await _pipelineInvoker.Invoke(context);
+            await pipelineInvoker.Invoke(context);
 
             if (context.SagaBlocked)
             {
                 // the saga is blocked. delay the message and try again later.
-                _log.SagaBlocked(context.CurrentHandler!, context.SagaKey);
-                _dataAccess.RollbackToSavepoint(SavepointName);
-                await _queueReader.DelayMessage(context, 250);
-                _meters.SagaBlocked();
+                log.SagaBlocked(context.CurrentHandler!, context.SagaKey);
+                dataAccess.RollbackToSavepoint(SavepointName);
+                await queueReader.DelayMessage(context, 250);
+                meters.SagaBlocked();
                 return true;
             }
 
             // if nothing threw an exception, we can mark the message as processed.
-            await _queueReader.Complete(context);
+            await queueReader.Complete(context);
         }
         catch (Exception ex)
         {
             // there was an exception, Rollback to the save point to undo
             // any db changes done by the handlers.
-            _log.HandlerException(context.CurrentHandler!, context.MessageId, context.MessageClass, ex);
+            log.HandlerException(context.CurrentHandler!, context.MessageId, context.MessageClass, ex);
             activity.AddException(ex);
 
-            _dataAccess.RollbackToSavePointAfterException(SavepointName, ex);
+            dataAccess.RollbackToSavePointAfterException(SavepointName, ex);
             // increment the retry count, (or maybe even fail the message)
-            await _queueReader.Fail(context, ex);
+            await queueReader.Fail(context, ex);
         }
         finally
         {
-            _meters.FinishMessage();
+            meters.FinishMessage();
         }
         return true;
     }

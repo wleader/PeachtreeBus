@@ -7,6 +7,7 @@ using PeachtreeBus.Sagas;
 using PeachtreeBus.Subscriptions;
 using System;
 using System.Runtime.CompilerServices;
+using System.Threading;
 
 namespace PeachtreeBus.Core.Tests;
 
@@ -138,6 +139,7 @@ public static class TestData
             Data = messageData,
             SourceQueue = sourceQueue ?? DefaultQueueName,
             SagaData = sagaData,
+            CancellationToken = CancellationToken.None,
         };
     }
 
@@ -153,6 +155,7 @@ public static class TestData
         {
             Message = userMessage,
             Data = messageData,
+            CancellationToken = CancellationToken.None,
         };
     }
 
@@ -207,6 +210,7 @@ public static class TestData
                 MessageId = default,
                 Priority = 0,
             },
+            CancellationToken = CancellationToken.None,
         };
     }
 
@@ -232,6 +236,7 @@ public static class TestData
                 ValidUntil = TestData.Now.AddDays(1),
                 Topic = topic ?? DefaultTopic,
             },
+            CancellationToken = CancellationToken.None,
         };
     }
 

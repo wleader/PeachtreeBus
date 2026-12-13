@@ -9,6 +9,7 @@ using PeachtreeBus.Serialization;
 using PeachtreeBus.Subscriptions;
 using PeachtreeBus.Telemetry;
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using RetryResult = PeachtreeBus.Errors.RetryResult;
 
@@ -20,69 +21,69 @@ namespace PeachtreeBus.Core.Tests.Subscriptions
     [TestClass]
     public class SubscribedReaderFixture
     {
-        private SubscribedReader reader = default!;
-        private Mock<IBusDataAccess> dataAccess = default!;
-        private Mock<ILogger<SubscribedReader>> log = default!;
-        private Mock<IMeters> meters = default!;
-        private Mock<ISerializer> serializer = default!;
-        private Mock<ISystemClock> clock = default!;
-        private Mock<ISubscribedFailures> failures = default!;
-        private Mock<ISubscribedRetryStrategy> retryStrategy = default!;
-        private readonly ClassNameService classNameService = new();
+        private SubscribedReader _reader = null!;
+        private readonly Mock<IBusDataAccess> _dataAccess = new();
+        private readonly Mock<ILogger<SubscribedReader>> _log = new();
+        private readonly Mock<IMeters> _meters = new();
+        private readonly Mock<ISerializer> _serializer = new();
+        private readonly Mock<ISystemClock> _clock = new();
+        private readonly Mock<ISubscribedFailures> _failures = new();
+        private readonly Mock<ISubscribedRetryStrategy> _retryStrategy = new();
+        private readonly ClassNameService _classNameService = new();
 
         private static readonly SubscriberId SubscriberId = new(Guid.Parse("5d7ece7e-b9eb-4b97-91fa-af6bfe50394a"));
 
-        private SubscribedData NextMessage = default!;
-        private Headers NextMessageHeaders = default!;
-        private TestSagaMessage1 NextUserMessage = default!;
-        private RetryResult RetryResult = default!;
-        private SubscribedContext Context = default!;
+        private SubscribedData _nextMessage = null!;
+        private Headers _nextMessageHeaders = null!;
+        private TestSagaMessage1 _nextUserMessage = null!;
+        private RetryResult _retryResult;
+        private SubscribedContext _context = null!;
 
         [TestInitialize]
         public void TestInitialize()
         {
-            dataAccess = new();
-            log = new();
-            meters = new();
-            serializer = new();
-            clock = new();
-            failures = new();
-            retryStrategy = new();
+            _dataAccess.Reset();
+            _log.Reset();
+            _meters.Reset();
+            _serializer.Reset();
+            _clock.Reset();
+            _failures.Reset();
+            _retryStrategy.Reset();
             
-            clock.SetupGet(x => x.UtcNow)
+            _clock.SetupGet(x => x.UtcNow)
                 .Returns(new DateTime(2022, 2, 22, 14, 22, 22, 222, DateTimeKind.Utc));
 
-            reader = new SubscribedReader(
-                dataAccess.Object,
-                serializer.Object,
-                log.Object,
-                meters.Object,
-                clock.Object,
-                failures.Object,
-                retryStrategy.Object,
-                classNameService);
+            _reader = new SubscribedReader(
+                _dataAccess.Object,
+                _serializer.Object,
+                _log.Object,
+                _meters.Object,
+                _clock.Object,
+                _failures.Object,
+                _retryStrategy.Object,
+                _classNameService);
 
-            NextMessageHeaders = new()
+            _nextMessageHeaders = new()
             {
                 MessageClass = new("PeachtreeBus.Core.Tests.Sagas.TestSagaMessage1, PeachtreeBus.Core.Tests")
             };
 
-            NextMessage = TestData.CreateSubscribedData(id: new(12345), priority: 24,
+            _nextMessage = TestData.CreateSubscribedData(id: new(12345), priority: 24,
                 subscriberId: SubscriberId,
-                headers: NextMessageHeaders);
+                headers: _nextMessageHeaders);
 
-            dataAccess.Setup(d => d.GetPendingSubscribed(SubscriberId))
-                .ReturnsAsync(() => NextMessage);
+            _dataAccess.Setup(d => d.GetPendingSubscribed(SubscriberId))
+                .ReturnsAsync(() => _nextMessage);
 
-            NextUserMessage = new();
-            serializer.Setup(s => s.Deserialize(It.IsAny<SerializedData>(), typeof(TestSagaMessage1)))
-                .Returns(() => NextUserMessage);
+            _nextUserMessage = new();
+            _serializer.Setup(s => s.Deserialize(It.IsAny<SerializedData>(), typeof(TestSagaMessage1)))
+                .Returns(() => _nextUserMessage);
 
-            retryStrategy.Setup(r => r.DetermineRetry(It.IsAny<SubscribedContext>(), It.IsAny<Exception>(), It.IsAny<FailureCount>()))
-                .Returns(() => RetryResult);
+            _retryStrategy.Setup(r => r.DetermineRetry(It.IsAny<SubscribedContext>(), It.IsAny<Exception>(), It.IsAny<FailureCount>()))
+                .Returns(() => _retryResult);
 
-            Context = TestData.CreateSubscribedContext(
-                messageData: TestData.CreateSubscribedData(id: new(1234), notBefore: clock.Object.UtcNow));
+            _context = TestData.CreateSubscribedContext(
+                messageData: TestData.CreateSubscribedData(id: new(1234), notBefore: _clock.Object.UtcNow));
         }
 
         /// <summary>
@@ -93,27 +94,27 @@ namespace PeachtreeBus.Core.Tests.Subscriptions
         public async Task Given_RetryStrategyReturnsRetry_When_Fail_Then_MessageIsUpdated()
         {
             var delay = TimeSpan.FromSeconds(5);
-            RetryResult = new(true, delay);
-            UtcDateTime expectedNotBefore = clock.Object.UtcNow.Add(delay);
-            var expectedId = Context.Data.Id;
+            _retryResult = new(true, delay);
+            UtcDateTime expectedNotBefore = _clock.Object.UtcNow.Add(delay);
+            var expectedId = _context.Data.Id;
 
             var exception = new ApplicationException();
 
-            dataAccess.Setup(d => d.UpdateMessage(Context.Data))
+            _dataAccess.Setup(d => d.UpdateMessage(_context.Data))
                 .Callback((SubscribedData m) =>
                 {
                     Assert.AreEqual(expectedId, m.Id);
                     Assert.AreEqual(1, m.Retries);
                     Assert.AreEqual(expectedNotBefore, m.NotBefore);
-                    Assert.AreSame(Context.Data, m);
-                    Assert.AreSame(Context.Headers, m.Headers);
-                    Assert.AreEqual(exception.ToString(), m.Headers?.ExceptionDetails);
+                    Assert.AreSame(_context.Data, m);
+                    Assert.AreSame(_context.Headers, m.Headers);
+                    Assert.AreEqual(exception.ToString(), m.Headers.ExceptionDetails);
                 });
 
-            await reader.Fail(Context, exception);
+            await _reader.Fail(_context, exception);
 
-            meters.Verify(c => c.RetryMessage(), Times.Once);
-            dataAccess.Verify(c => c.UpdateMessage(Context.Data), Times.Once);
+            _meters.Verify(c => c.RetryMessage(), Times.Once);
+            _dataAccess.Verify(c => c.UpdateMessage(_context.Data), Times.Once);
         }
 
         /// <summary>
@@ -123,23 +124,23 @@ namespace PeachtreeBus.Core.Tests.Subscriptions
         [TestMethod]
         public async Task Given_RetryStrategyReturnsFail_When_Fail_Then_MessageIsFailed()
         {
-            RetryResult = new(false, TimeSpan.Zero);
+            _retryResult = new(false, TimeSpan.Zero);
             var exception = new ApplicationException();
-            var expectedId = Context.Data.Id;
+            var expectedId = _context.Data.Id;
 
-            dataAccess.Setup(d => d.FailMessage(Context.Data))
+            _dataAccess.Setup(d => d.FailMessage(_context.Data))
                 .Callback((SubscribedData m) =>
                 {
-                    Assert.AreSame(Context.Data, m);
+                    Assert.AreSame(_context.Data, m);
                     Assert.AreEqual(expectedId, m.Id);
-                    Assert.AreSame(Context.Headers, m.Headers);
-                    Assert.AreEqual(exception.ToString(), m.Headers?.ExceptionDetails);
+                    Assert.AreSame(_context.Headers, m.Headers);
+                    Assert.AreEqual(exception.ToString(), m.Headers.ExceptionDetails);
                 });
 
-            await reader.Fail(Context, new ApplicationException());
+            await _reader.Fail(_context, new ApplicationException());
 
-            meters.Verify(c => c.FailMessage(), Times.Once);
-            dataAccess.Verify(c => c.FailMessage(It.IsAny<SubscribedData>()), Times.Once);
+            _meters.Verify(c => c.FailMessage(), Times.Once);
+            _dataAccess.Verify(c => c.FailMessage(It.IsAny<SubscribedData>()), Times.Once);
         }
 
         /// <summary>
@@ -149,29 +150,29 @@ namespace PeachtreeBus.Core.Tests.Subscriptions
         [TestMethod]
         public async Task Complete_Completes()
         {
-            var now = clock.Object.UtcNow;
-            var expectedMessageId = Context.Data.Id;
+            var now = _clock.Object.UtcNow;
+            var expectedMessageId = _context.Data.Id;
 
-            dataAccess.Setup(d => d.CompleteMessage(Context.Data))
+            _dataAccess.Setup(d => d.CompleteMessage(_context.Data))
                 .Callback((SubscribedData m) =>
                 {
                     Assert.AreEqual(expectedMessageId, m.Id);
-                    Assert.AreEqual(clock.Object.UtcNow, m.Completed);
+                    Assert.AreEqual(_clock.Object.UtcNow, m.Completed);
                 });
 
-            await reader.Complete(Context);
+            await _reader.Complete(_context);
 
-            dataAccess.Verify(d => d.CompleteMessage(Context.Data));
+            _dataAccess.Verify(d => d.CompleteMessage(_context.Data));
 
-            Assert.AreEqual(now, Context.Data.Completed);
+            Assert.AreEqual(now, _context.Data.Completed);
         }
 
         [TestMethod]
         public async Task GetNext_ReturnsNull()
         {
-            dataAccess.Setup(d => d.GetPendingSubscribed(SubscriberId))
+            _dataAccess.Setup(d => d.GetPendingSubscribed(SubscriberId))
                 .ReturnsAsync((SubscribedData?)null);
-            Assert.IsNull(await reader.GetNext(SubscriberId));
+            Assert.IsNull(await _reader.GetNext(SubscriberId));
         }
 
         /// <summary>
@@ -181,15 +182,24 @@ namespace PeachtreeBus.Core.Tests.Subscriptions
         [TestMethod]
         public async Task GetNext_GetsGoodMessage()
         {
-            var context = await reader.GetNext(SubscriberId);
+            var context = await _reader.GetNext(SubscriberId);
 
             Assert.IsNotNull(context);
-            Assert.AreSame(NextMessageHeaders, context.Headers);
-            Assert.AreSame(NextMessage, context.Data);
-            Assert.AreSame(NextUserMessage, context.Message);
+            Assert.AreSame(_nextMessageHeaders, context.Headers);
+            Assert.AreSame(_nextMessage, context.Data);
+            Assert.AreSame(_nextUserMessage, context.Message);
             Assert.AreEqual(SubscriberId, context.SubscriberId);
-            Assert.AreEqual(NextMessage.MessageId, context.MessageId);
-            Assert.AreEqual(NextMessage.Priority, context.MessagePriority);
+            Assert.AreEqual(_nextMessage.MessageId, context.MessageId);
+            Assert.AreEqual(_nextMessage.Priority, context.MessagePriority);
+        }
+
+        [TestMethod]
+        public async Task When_GetNext_Then_CancellationTokenIsProvidedToTheContext()
+        {
+            var cts = new CancellationTokenSource();
+            var context = await _reader.GetNext(SubscriberId, cts.Token);
+            Assert.IsNotNull(context);
+            Assert.AreEqual(cts.Token, context.CancellationToken);
         }
 
         /// <summary>
@@ -197,19 +207,19 @@ namespace PeachtreeBus.Core.Tests.Subscriptions
         /// </summary>
         /// <returns></returns>
         [TestMethod]
-        public async Task GetNext_HandlesUndeserializableHeaders()
+        public async Task GetNext_HandlesHeadersThatFailToDeserialize()
         {
-            NextMessage.Headers = null!;
+            _nextMessage.Headers = null!;
 
-            var context = await reader.GetNext(SubscriberId);
+            var context = await _reader.GetNext(SubscriberId);
 
             Assert.IsNotNull(context);
             Assert.AreEqual(ClassName.Default, context.MessageClass);
-            Assert.AreSame(NextMessage, context.Data);
-            Assert.IsNull(context?.Message);
-            Assert.AreEqual(SubscriberId, context!.SubscriberId);
-            Assert.AreEqual(NextMessage.MessageId, context.MessageId);
-            Assert.AreEqual(NextMessage.Priority, context.MessagePriority);
+            Assert.AreSame(_nextMessage, context.Data);
+            Assert.IsNull(context.Message);
+            Assert.AreEqual(SubscriberId, context.SubscriberId);
+            Assert.AreEqual(_nextMessage.MessageId, context.MessageId);
+            Assert.AreEqual(_nextMessage.Priority, context.MessagePriority);
         }
 
         /// <summary>
@@ -219,18 +229,18 @@ namespace PeachtreeBus.Core.Tests.Subscriptions
         [TestMethod]
         public async Task GetNext_HandlesUnrecognizedMessageClass()
         {
-            NextMessageHeaders.MessageClass =
+            _nextMessageHeaders.MessageClass =
                 new("PeachtreeBus.Tests.Sagas.TestSagaNotARealMessage, PeachtreeBus.Tests");
 
-            var context = await reader.GetNext(SubscriberId);
+            var context = await _reader.GetNext(SubscriberId);
 
             Assert.IsNotNull(context);
-            Assert.AreSame(NextMessageHeaders, context.Headers);
-            Assert.AreSame(NextMessage, context.Data);
-            Assert.IsNull(context?.Message);
-            Assert.AreEqual(SubscriberId, context!.SubscriberId);
-            Assert.AreEqual(NextMessage.MessageId, context.MessageId);
-            Assert.AreEqual(NextMessage.Priority, context.MessagePriority);
+            Assert.AreSame(_nextMessageHeaders, context.Headers);
+            Assert.AreSame(_nextMessage, context.Data);
+            Assert.IsNull(context.Message);
+            Assert.AreEqual(SubscriberId, context.SubscriberId);
+            Assert.AreEqual(_nextMessage.MessageId, context.MessageId);
+            Assert.AreEqual(_nextMessage.Priority, context.MessagePriority);
         }
 
         /// <summary>
@@ -240,37 +250,37 @@ namespace PeachtreeBus.Core.Tests.Subscriptions
         [TestMethod]
         public async Task GetNext_HandlesUnserializableMessageBody()
         {
-            serializer.Setup(s => s.Deserialize(It.IsAny<SerializedData>(), typeof(TestSagaMessage1)))
+            _serializer.Setup(s => s.Deserialize(It.IsAny<SerializedData>(), typeof(TestSagaMessage1)))
                 .Throws(new Exception("Test Exception"));
 
-            var context = await reader.GetNext(SubscriberId);
+            var context = await _reader.GetNext(SubscriberId);
 
             Assert.IsNotNull(context);
-            Assert.AreSame(NextMessageHeaders, context.Headers);
-            Assert.AreSame(NextMessage, context.Data);
-            Assert.IsNull(context?.Message);
-            Assert.AreEqual(SubscriberId, context!.SubscriberId);
-            Assert.AreEqual(NextMessage.MessageId, context.MessageId);
-            Assert.AreEqual(NextMessage.Priority, context.MessagePriority);
+            Assert.AreSame(_nextMessageHeaders, context.Headers);
+            Assert.AreSame(_nextMessage, context.Data);
+            Assert.IsNull(context.Message);
+            Assert.AreEqual(SubscriberId, context.SubscriberId);
+            Assert.AreEqual(_nextMessage.MessageId, context.MessageId);
+            Assert.AreEqual(_nextMessage.Priority, context.MessagePriority);
         }
 
 
         [TestMethod]
-        public async Task Given_RetryStrategyRerturnsFail_When_Fail_Then_ErrorHanderIsInvoked()
+        public async Task Given_RetryStrategyReturnsFail_When_Fail_Then_ErrorHandlerIsInvoked()
         {
-            RetryResult = new(false, TimeSpan.Zero);
+            _retryResult = new(false, TimeSpan.Zero);
             var exception = new ApplicationException();
-            await reader.Fail(Context, exception);
-            failures.Verify(f => f.Failed(Context, Context.Message, exception), Times.Once());
+            await _reader.Fail(_context, exception);
+            _failures.Verify(f => f.Failed(_context, _context.Message, exception), Times.Once());
         }
 
         [TestMethod]
-        public async Task Given_RetryStrategyRerturnsRetry_When_Fail_Then_ErrorHanderIsNotInvoked()
+        public async Task Given_RetryStrategyReturnsRetry_When_Fail_Then_ErrorHandlerIsNotInvoked()
         {
-            RetryResult = new(true, TimeSpan.FromSeconds(5));
+            _retryResult = new(true, TimeSpan.FromSeconds(5));
             var exception = new ApplicationException();
-            await reader.Fail(Context, exception);
-            failures.Verify(f => f.Failed(Context, Context.Message, exception), Times.Never());
+            await _reader.Fail(_context, exception);
+            _failures.Verify(f => f.Failed(_context, _context.Message, exception), Times.Never());
         }
     }
 }

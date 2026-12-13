@@ -2,6 +2,7 @@
 using PeachtreeBus.Data;
 using PeachtreeBus.Queues;
 using System;
+using System.Threading;
 
 namespace PeachtreeBus;
 
@@ -9,13 +10,15 @@ namespace PeachtreeBus;
 public abstract class Context : IContext
 {
     /// <inheritdoc/>
-    public required object Message { get; set; } = default!;
+    public required object Message { get; set; } = null!;
 
     /// <inheritdoc/>
     public IServiceProvider? ServiceProvider { get; set; }
 
     /// <inheritdoc/>
     public abstract ClassName MessageClass { get; }
+
+    public required CancellationToken CancellationToken { get; init; }
 }
 
 /// <summary>

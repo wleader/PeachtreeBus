@@ -2,10 +2,10 @@
 using Moq;
 using PeachtreeBus.Abstractions.Tests.TestClasses;
 using PeachtreeBus.ClassNames;
-using PeachtreeBus.Core.Tests;
 using PeachtreeBus.Data;
 using PeachtreeBus.Subscriptions;
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace PeachtreeBus.Core.Tests.Subscriptions;
@@ -14,41 +14,41 @@ namespace PeachtreeBus.Core.Tests.Subscriptions;
 /// Proves the behavior of SubscriptionPublisher
 /// </summary>
 [TestClass]
-public class SubscriptionPublisherFixture
+public class SubscribedPublisherFixture
 {
     // the class under test.
-    private SubscribedPublisher publisher = default!;
+    private SubscribedPublisher _publisher = null!;
 
     // Dependencies
-    private Mock<IPublishPipelineInvoker> pipelineInvoker = default!;
-    private readonly Mock<ISystemClock> clock = new();
+    private readonly Mock<IPublishPipelineInvoker> _pipelineInvoker = new();
+    private readonly Mock<ISystemClock> _clock = new();
     private readonly ClassNameService _classNameService = new();
 
     // a message to send.
-    private TestSubscribedMessage userMessage = default!;
+    private TestSubscribedMessage _userMessage = null!;
 
     // stores the parameters to the AddMessage calls.
-    private IPublishContext? invokedContext = default;
+    private IPublishContext? _invokedContext;
 
     [TestInitialize]
     public void TestInitialize()
     {
-        pipelineInvoker = new();
-        clock.Reset();
+        _pipelineInvoker.Reset();
+        _clock.Reset();
 
-        clock.SetupGet(c => c.UtcNow).Returns(TestData.Now);
+        _clock.SetupGet(c => c.UtcNow).Returns(TestData.Now);
 
-        userMessage = TestData.CreateSubscribedUserMessage();
+        _userMessage = TestData.CreateSubscribedUserMessage();
 
-        pipelineInvoker.Setup(x => x.Invoke(It.IsAny<PublishContext>()))
+        _pipelineInvoker.Setup(x => x.Invoke(It.IsAny<PublishContext>()))
             .Callback((IPublishContext c) =>
             {
-                invokedContext = c;
+                _invokedContext = c;
             });
 
-        publisher = new SubscribedPublisher(
-            clock.Object,
-            pipelineInvoker.Object,
+        _publisher = new SubscribedPublisher(
+            _clock.Object,
+            _pipelineInvoker.Object,
             _classNameService);
     }
 
@@ -60,10 +60,9 @@ public class SubscriptionPublisherFixture
     public async Task Publish_ThrowsWhenMessageIsNull()
     {
         await Assert.ThrowsExactlyAsync<ArgumentNullException>(() =>
-            publisher.Publish(
+            _publisher.Publish(
                 TestData.DefaultTopic2,
-                null!,
-                null));
+                null!));
     }
 
     /// <summary>
@@ -73,12 +72,11 @@ public class SubscriptionPublisherFixture
     [TestMethod]
     public async Task Publish_PassesNullNotBefore()
     {
-        await publisher.Publish(
+        await _publisher.Publish(
             TestData.DefaultTopic,
-            userMessage,
-            null);
-        Assert.IsNotNull(invokedContext);
-        Assert.AreEqual(TestData.Now, invokedContext.NotBefore);
+            _userMessage);
+        Assert.IsNotNull(_invokedContext);
+        Assert.AreEqual(TestData.Now, _invokedContext.NotBefore);
     }
 
     /// <summary>
@@ -89,12 +87,12 @@ public class SubscriptionPublisherFixture
     public async Task Publish_UsesProvidedNotBefore()
     {
         UtcDateTime notBefore = DateTime.UtcNow;
-        await publisher.Publish(
+        await _publisher.Publish(
             TestData.DefaultTopic,
-            userMessage,
+            _userMessage,
             notBefore);
 
-        Assert.AreEqual(notBefore, invokedContext?.NotBefore);
+        Assert.AreEqual(notBefore, _invokedContext?.NotBefore);
     }
 
     /// <summary>
@@ -104,43 +102,42 @@ public class SubscriptionPublisherFixture
     [TestMethod]
     public async Task Given_Topic_When_Publish_Then_ContextTopicIsSet()
     {
-        await publisher.Publish(
+        await _publisher.Publish(
             TestData.DefaultTopic,
-            userMessage,
-            null);
-        Assert.IsNotNull(invokedContext);
-        Assert.AreEqual(TestData.DefaultTopic, invokedContext.Topic);
+            _userMessage);
+        Assert.IsNotNull(_invokedContext);
+        Assert.AreEqual(TestData.DefaultTopic, _invokedContext.Topic);
     }
 
     [TestMethod]
     public async Task Given_Priority_When_Publish_Then_ContextPriorityIsSet()
     {
-        await publisher.Publish(
+        await _publisher.Publish(
             TestData.DefaultTopic,
-            userMessage,
+            _userMessage,
             priority: 100);
-        Assert.IsNotNull(invokedContext);
-        Assert.AreEqual(100, invokedContext.MessagePriority);
+        Assert.IsNotNull(_invokedContext);
+        Assert.AreEqual(100, _invokedContext.MessagePriority);
     }
 
     [TestMethod]
     public async Task Given_UserHeaders_When_Publish_Then_ContextUserHeadersAreSet()
     {
-        await publisher.Publish(
+        await _publisher.Publish(
             TestData.DefaultTopic,
-            userMessage,
+            _userMessage,
             userHeaders: TestData.DefaultUserHeaders);
-        Assert.AreSame(TestData.DefaultUserHeaders, invokedContext?.UserHeaders);
+        Assert.AreSame(TestData.DefaultUserHeaders, _invokedContext?.UserHeaders);
     }
 
     [TestMethod]
     public async Task When_Publish_Then_PipelineInvokerIsInvoked()
     {
-        await publisher.Publish(
+        await _publisher.Publish(
             TestData.DefaultTopic,
-            userMessage);
+            _userMessage);
 
-        pipelineInvoker.Verify(x => x.Invoke(It.IsAny<PublishContext>()), Times.Once);
+        _pipelineInvoker.Verify(x => x.Invoke(It.IsAny<PublishContext>()), Times.Once);
     }
 
     [TestMethod]
@@ -148,19 +145,34 @@ public class SubscriptionPublisherFixture
     {
         UtcDateTime notBefore = new DateTime(2025, 3, 16, 18, 35, 36, DateTimeKind.Utc);
         var userHeaders = new UserHeaders();
-        await publisher.Publish(
+        await _publisher.Publish(
             TestData.DefaultTopic,
-            userMessage,
+            _userMessage,
             notBefore,
             245,
             userHeaders);
 
-        Assert.AreEqual(1, pipelineInvoker.Invocations.Count);
-        var context = pipelineInvoker.Invocations[0].Arguments[0] as PublishContext;
+        Assert.AreEqual(1, _pipelineInvoker.Invocations.Count);
+        var context = _pipelineInvoker.Invocations[0].Arguments[0] as PublishContext;
         Assert.IsNotNull(context);
-        Assert.AreSame(userMessage, context.Message);
+        Assert.AreSame(_userMessage, context.Message);
         Assert.AreSame(userHeaders, context.UserHeaders);
         Assert.AreEqual(245, context.MessagePriority);
         Assert.AreEqual(notBefore, context.NotBefore);
+    }
+    
+    [TestMethod]
+    public async Task Given_CancellationToken_When_Publish_Then_CancellationTokenIsSetOnTheContext()
+    {
+        var cts = new CancellationTokenSource();
+        
+        await _publisher.Publish(
+            TestData.DefaultTopic,
+            _userMessage,
+            cancellationToken: cts.Token);
+
+        _pipelineInvoker.Verify(x => x.Invoke(It.Is<PublishContext>(
+            c => c.CancellationToken == cts.Token
+            )), Times.Once);
     }
 }

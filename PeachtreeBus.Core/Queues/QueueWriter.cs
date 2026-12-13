@@ -1,6 +1,7 @@
 ﻿using PeachtreeBus.ClassNames;
 using PeachtreeBus.Data;
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace PeachtreeBus.Queues;
@@ -14,38 +15,36 @@ public class QueueWriter(
     IClassNameService classNameService)
     : IQueueWriter
 {
-    private readonly ISystemClock _clock = clock;
-    private readonly ISendPipelineInvoker pipelineInvoker = pipelineInvoker;
-    private readonly IClassNameService _classNameService = classNameService;
-
     public async Task WriteMessage(
         QueueName queueName,
         IQueueMessage message,
         DateTime? notBefore = null,
         int priority = 0,
         UserHeaders? userHeaders = null,
-        bool newConveration = false)
+        bool newConveration = false,
+        CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(message, nameof(message));
+        ArgumentNullException.ThrowIfNull(message);
 
         var context = new SendContext()
         {
             Data = new()
             {
-                NotBefore = notBefore ?? _clock.UtcNow,
+                NotBefore = notBefore ?? clock.UtcNow,
                 Headers = new()
                 {
-                    MessageClass = _classNameService.GetClassNameForType(message.GetType()),
+                    MessageClass = classNameService.GetClassNameForType(message.GetType()),
                     UserHeaders = userHeaders ?? []
                 },
                 MessageId = UniqueIdentity.New(),
                 Body = default!,
-                Enqueued = _clock.UtcNow,
+                Enqueued = clock.UtcNow,
                 Priority = priority,
             },
             Destination = queueName,
             Message = message,
             StartNewConversation = newConveration,
+            CancellationToken = cancellationToken,
         };
 
         await pipelineInvoker.Invoke(context);

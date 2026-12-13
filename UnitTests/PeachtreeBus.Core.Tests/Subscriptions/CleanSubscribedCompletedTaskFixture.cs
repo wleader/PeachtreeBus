@@ -1,8 +1,8 @@
-﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+﻿using System.Threading;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using PeachtreeBus.Core.Tests.Fakes;
 using PeachtreeBus.Data;
-using PeachtreeBus.Queues;
 using PeachtreeBus.Subscriptions;
 using System.Threading.Tasks;
 
@@ -34,7 +34,7 @@ public class CleanSubscribedCompletedTaskFixture
     public async Task Given_NoConfiguration_When_Run_Then_False()
     {
         _busConfiguration.Given_NoSubscriptionConfiguration();
-        Assert.IsFalse(await _task.RunOne());
+        Assert.IsFalse(await _task.RunOne(CancellationToken.None));
     }
 
     [TestMethod]
@@ -43,7 +43,7 @@ public class CleanSubscribedCompletedTaskFixture
         var queueConfig = _busConfiguration.Given_SubscriptionConfiguration();
         queueConfig.CleanCompleted = false;
 
-        Assert.IsFalse(await _task.RunOne());
+        Assert.IsFalse(await _task.RunOne(CancellationToken.None));
         _dataAccess.Verify(d => d.CleanSubscribedCompleted(
             It.IsAny<UtcDateTime>(),
             It.IsAny<int>()), Times.Never);
@@ -63,7 +63,7 @@ public class CleanSubscribedCompletedTaskFixture
         _dataAccess.Setup(d => d.CleanSubscribedCompleted(
             It.IsAny<UtcDateTime>(), It.IsAny<int>()))
             .ReturnsAsync(() => rowsCleaned);
-        Assert.AreEqual(expectedResult, await _task.RunOne());
+        Assert.AreEqual(expectedResult, await _task.RunOne(CancellationToken.None));
         var expectedOlderThan = _clock.UtcNow.Subtract(c!.CleanCompleteAge);
         var expectedMaxRows = c.CleanMaxRows;
         _dataAccess.Verify(d => d.CleanSubscribedCompleted(expectedOlderThan, expectedMaxRows), Times.Once);

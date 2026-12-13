@@ -8,6 +8,7 @@ using PeachtreeBus.Queues;
 using PeachtreeBus.Telemetry;
 using PeachtreeBus.Testing;
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace PeachtreeBus.Core.Tests.Queues;
@@ -15,7 +16,7 @@ namespace PeachtreeBus.Core.Tests.Queues;
 [TestClass]
 public class ProcessQueuedTaskFixture
 {
-    private ProcessQueuedTask _task = default!;
+    private ProcessQueuedTask _task = null!;
     private readonly Mock<IBusConfiguration> _busConfiguration = new();
     private readonly Mock<ILogger<ProcessQueuedTask>> _log = new();
     private readonly Mock<IQueueReader> _reader = new();
@@ -81,18 +82,18 @@ public class ProcessQueuedTaskFixture
         _reader.Setup(r => r.Complete(It.IsAny<QueueContext>()))
             .Callback(() =>
             {
-                Assert.IsTrue(_pipelineInvoked, "Message compeleted without invoking pipeline.");
+                Assert.IsTrue(_pipelineInvoked, "Message completed without invoking pipeline.");
                 _messageCompleted = true;
-                Assert.IsFalse(_messageFailed, "Complete Fail and Delay are exlusive.");
-                Assert.IsFalse(_messageDelayed, "Complete Fail and Delay are exlusive.");
+                Assert.IsFalse(_messageFailed, "Complete Fail and Delay are exclusive.");
+                Assert.IsFalse(_messageDelayed, "Complete Fail and Delay are exclusive.");
             });
         _reader.Setup(r => r.Fail(It.IsAny<QueueContext>(), It.IsAny<Exception>()))
             .Callback(() =>
             {
-                Assert.IsTrue(_pipelineInvoked, "Message compeleted without invoking pipeline.");
+                Assert.IsTrue(_pipelineInvoked, "Message completed without invoking pipeline.");
                 _messageFailed = true;
-                Assert.IsFalse(_messageCompleted, "Complete Fail and Delay are exlusive.");
-                Assert.IsFalse(_messageDelayed, "Complete Fail and Delay are exlusive.");
+                Assert.IsFalse(_messageCompleted, "Complete Fail and Delay are exclusive.");
+                Assert.IsFalse(_messageDelayed, "Complete Fail and Delay are exclusive.");
             });
         _reader.Setup(r => r.DelayMessage(It.IsAny<QueueContext>(), It.IsAny<int>()))
             .Callback(() =>
@@ -100,8 +101,8 @@ public class ProcessQueuedTaskFixture
                 Assert.IsTrue(_pipelineInvoked, "Message Delayed without invoking pipeline.");
                 Assert.IsTrue(_rolledBack, "Delay must happen after savepoint rollback.");
                 _messageDelayed = true;
-                Assert.IsFalse(_messageCompleted, "Complete Fail and Delay are exlusive.");
-                Assert.IsFalse(_messageFailed, "Complete Fail and Delay are exlusive.");
+                Assert.IsFalse(_messageCompleted, "Complete Fail and Delay are exclusive.");
+                Assert.IsFalse(_messageFailed, "Complete Fail and Delay are exclusive.");
             });
 
         _task = new(
@@ -172,7 +173,7 @@ public class ProcessQueuedTaskFixture
         _dataAccess.Setup(x => x.RollbackToSavepoint("BeforeMessageHandler"))
             .Throws(rollbackException);
 
-        var thrown = await Assert.ThrowsExactlyAsync<AggregateException>(_task.RunOne);
+        var thrown = await Assert.ThrowsExactlyAsync<AggregateException>(() => _task.RunOne(CancellationToken.None));
         CollectionAssert.Contains(thrown.InnerExceptions, ex);
         CollectionAssert.Contains(thrown.InnerExceptions, rollbackException);
     }
@@ -238,5 +239,13 @@ public class ProcessQueuedTaskFixture
         _busConfiguration.SetupGet(c => c.QueueConfiguration).Returns((QueueConfiguration)null!);
         Assert.IsFalse(await _task.RunOne());
         _reader.Verify(r => r.GetNext(It.IsAny<QueueName>()), Times.Never);
+    }
+
+    [TestMethod]
+    public async Task Given_CancellationToken_When_RunOne_Then_TokenIsPassedToQueueReader()
+    {
+        var cts = new CancellationTokenSource();
+        await _task.RunOne(cts.Token);
+        _reader.Verify(x => x.GetNext(It.IsAny<QueueName>(), cts.Token), Times.Once());
     }
 }

@@ -1,6 +1,7 @@
 ﻿using PeachtreeBus.ClassNames;
 using PeachtreeBus.Data;
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace PeachtreeBus.Subscriptions;
@@ -22,11 +23,12 @@ public class SubscribedPublisher(
     /// Publishes the message
     /// </summary>
     /// <param name="topic"></param>
-    /// <param name="type"></param>
     /// <param name="message"></param>
     /// <param name="notBefore"></param>
     /// <param name="priority"></param>
     /// <param name="userHeaders"></param>
+    /// <param name="newConversation"></param>
+    /// <param name="cancellationToken"></param>
     /// <returns>The number of subscribers that the message was published to.</returns>
     /// <exception cref="ArgumentNullException"></exception>
     /// <exception cref="ArgumentException"></exception>
@@ -36,9 +38,10 @@ public class SubscribedPublisher(
         UtcDateTime? notBefore = null,
         int priority = 0,
         UserHeaders? userHeaders = null,
-        bool newConversation = false)
+        bool newConversation = false,
+        CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(message, nameof(message));
+        ArgumentNullException.ThrowIfNull(message);
 
         var data = new SubscribedData()
         {
@@ -63,7 +66,8 @@ public class SubscribedPublisher(
         {
             Data = data,
             Message = message,
-            StartNewConversation = newConversation
+            StartNewConversation = newConversation,
+            CancellationToken = cancellationToken,
         };
 
         // give the publish pipeline steps a chance to

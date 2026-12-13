@@ -8,6 +8,7 @@ using PeachtreeBus.Serialization;
 using PeachtreeBus.Subscriptions;
 using PeachtreeBus.Telemetry;
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace PeachtreeBus.Core.Tests.Subscriptions;
@@ -75,6 +76,7 @@ public class PublishPipelineFinalStepFixture
                 Topic = TestData.DefaultTopic,
             },
             Message = userMessage,
+            CancellationToken = CancellationToken.None,
         };
 
         serializer.Setup(x => x.Serialize(context.Message, context.Message.GetType()))

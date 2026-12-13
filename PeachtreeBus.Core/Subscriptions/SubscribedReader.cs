@@ -4,6 +4,7 @@ using PeachtreeBus.Data;
 using PeachtreeBus.Serialization;
 using PeachtreeBus.Telemetry;
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace PeachtreeBus.Subscriptions
@@ -17,9 +18,10 @@ namespace PeachtreeBus.Subscriptions
         /// <summary>
         /// Gets one message and deserializes it and its headers into a message context.
         /// </summary>
-        /// <param name="queueId"></param>
+        /// <param name="subscriberId"></param>
+        /// <param name="cancellationToken"></param>
         /// <returns></returns>
-        Task<SubscribedContext?> GetNext(SubscriberId subscriberId);
+        Task<SubscribedContext?> GetNext(SubscriberId subscriberId, CancellationToken cancellationToken = default);
         Task Complete(SubscribedContext subsriptionContext);
         Task Fail(SubscribedContext subsriptionContext, Exception ex);
     }
@@ -94,8 +96,10 @@ namespace PeachtreeBus.Subscriptions
         /// Reads an eligible subscribed message.
         /// </summary>
         /// <param name="subscriberId"></param>
+        /// <param name="cancellationToken"></param>
         /// <returns></returns>
-        public async Task<SubscribedContext?> GetNext(SubscriberId subscriberId)
+        public async Task<SubscribedContext?> GetNext(SubscriberId subscriberId,
+            CancellationToken cancellationToken = default)
         {
             // get a message.
             // if it retuned null there is no message to pocess currently.
@@ -106,6 +110,7 @@ namespace PeachtreeBus.Subscriptions
             {
                 Data = subscriptionMessage,
                 Message = null!,
+                CancellationToken = cancellationToken,
             };
 
             if (context.Headers is null)
@@ -114,7 +119,7 @@ namespace PeachtreeBus.Subscriptions
                 // this might not work, The body might deserialize but there won't be an
                 // IHandleMessages<System.Object> so it won't get handled. This really just gives
                 // us a chance to get farther and log more about the bad message.
-                // this message woulld proably have to be removed from the database by hand?
+                // this message would probably have to be removed from the database by hand?
                 context.Data.Headers = new() { MessageClass = ClassName.Default };
             }
 

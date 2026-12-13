@@ -1,6 +1,7 @@
 ﻿using PeachtreeBus.ClassNames;
 using PeachtreeBus.Data;
 using System;
+using System.Threading;
 
 namespace PeachtreeBus;
 
@@ -23,6 +24,11 @@ public interface IContext
     /// The Type Name of the message.
     /// </summary>
     ClassName MessageClass { get; }
+    
+    /// <summary>
+    /// A cancellation token for the current message processing operation.
+    /// </summary>
+    CancellationToken CancellationToken { get; }
 }
 
 /// <summary>
