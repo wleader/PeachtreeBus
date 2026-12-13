@@ -25,8 +25,7 @@ public class QueueConfiguration : BaseConfiguration
 
 public class SubscriptionConfiguration : BaseConfiguration
 {
-    public required SubscriberId SubscriberId { get; init; }
-    public required List<Topic> Topics { get; init; }
+    public required List<Subscription> Subscriptions { get; init; }
     public TimeSpan Lifespan { get; set; } = TimeSpan.FromHours(1);
 }
 

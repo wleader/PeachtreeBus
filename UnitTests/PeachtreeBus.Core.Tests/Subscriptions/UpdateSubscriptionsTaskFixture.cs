@@ -10,7 +10,7 @@ namespace PeachtreeBus.Core.Tests.Subscriptions;
 [TestClass]
 public class UpdateSubscriptionsTaskFixture
 {
-    private UpdateSubscriptionsTask _task = default!;
+    private UpdateSubscriptionsTask _task = null!;
     private readonly Mock<IBusDataAccess> _dataAccess = new();
     private readonly Mock<IBusConfiguration> _busConfiguration = new();
     private readonly FakeClock _clock = new();
@@ -44,12 +44,12 @@ public class UpdateSubscriptionsTaskFixture
             .Add(config.Lifespan);
 
         Assert.IsTrue(await _task.RunOne());
-        Assert.IsTrue(config.Topics.Count > 0);
-        foreach (var topic in config.Topics)
+        Assert.IsTrue(config.Subscriptions.Count > 0);
+        foreach (var sub in config.Subscriptions)
         {
-            _dataAccess.Verify(d => d.Subscribe(config.SubscriberId, topic, expectedUntil), Times.Once);
+            _dataAccess.Verify(d => d.Subscribe(sub.SubscriberId, sub.Topic, expectedUntil), Times.Once);
         }
-        Assert.AreEqual(_dataAccess.Invocations.Count, config.Topics.Count);
+        Assert.AreEqual(_dataAccess.Invocations.Count, config.Subscriptions.Count);
 
         // once it is complete, a second run returns false
         Assert.IsFalse(await _task.RunOne());

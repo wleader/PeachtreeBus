@@ -88,7 +88,7 @@ public abstract class BusDataAccessThrownExceptionsFixtureBase<TBusDataAccess>
     [TestMethod]
     public async Task Given_DapperWillThrow_When_EstimateSubscribedPending_Then_Throws() =>
         await Given_DapperWillThrow_When_Action_Then_Throws<long>(() =>
-            DataAccess.EstimateSubscribedPending(TestData.DefaultSubscriberId));
+            DataAccess.EstimateSubscribedPending([TestData.DefaultSubscriberId]));
 
     [TestMethod]
     public async Task Given_DapperWillThrow_When_ExpireSubscriptionMessages_Then_Throws() =>
@@ -118,7 +118,7 @@ public abstract class BusDataAccessThrownExceptionsFixtureBase<TBusDataAccess>
     [TestMethod]
     public async Task Given_DapperWillThrow_When_GetPendingSubscribed_Then_Throws() =>
         await Given_DapperWillThrow_When_Action_Then_Throws<SubscribedData>(() =>
-            DataAccess.GetPendingSubscribed(TestData.DefaultSubscriberId));
+            DataAccess.GetPendingSubscribed([TestData.DefaultSubscriberId]));
 
     [TestMethod]
     public async Task Given_DapperWillThrow_When_GetSagaData_Then_Throws() =>

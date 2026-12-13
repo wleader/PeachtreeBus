@@ -15,9 +15,8 @@ namespace PeachtreeBus.Core.Tests.Subscriptions;
 [TestClass]
 public class ProcessSubscribedTaskFixture
 {
-    private ProcessSubscribedTask _task = default!;
+    private ProcessSubscribedTask _task = null!;
     private readonly Mock<IBusDataAccess> _dataAccess = new();
-    private readonly Mock<IBusConfiguration> _busConfiguration = new();
     private readonly Mock<IMeters> _meters = new();
     private readonly Mock<ISubscribedPipelineInvoker> _invoker = new();
     private readonly Mock<ISubscribedReader> _reader = new();
@@ -34,7 +33,6 @@ public class ProcessSubscribedTaskFixture
         _reader.Reset();
         _invoker.Reset();
         _meters.Reset();
-        _busConfiguration.Reset();
         _dataAccess.Reset();
         _clock.Reset();
 
@@ -51,10 +49,10 @@ public class ProcessSubscribedTaskFixture
                 Assert.IsTrue(_savepointCreated, "Savepoint was not created before invoking the pipeline.");
                 _pipelineInvoked = true;
             });
-        _busConfiguration.Given_SubscriptionConfiguration();
+
         _dataAccess.DisallowTransactions();
         _context = TestData.CreateSubscribedContext();
-        _reader.Setup(r => r.GetNext(TestData.DefaultSubscriberId))
+        _reader.Setup(r => r.GetNext())
             .ReturnsAsync(() => _context);
         _reader.Setup(r => r.Complete(_context))
             .Callback(() =>
@@ -66,7 +64,6 @@ public class ProcessSubscribedTaskFixture
             FakeLog.Create<ProcessSubscribedTask>(),
             _clock,
             _reader.Object,
-            _busConfiguration.Object,
             _meters.Object,
             _dataAccess.Object,
             _invoker.Object);
@@ -82,7 +79,7 @@ public class ProcessSubscribedTaskFixture
     [TestMethod]
     public async Task Given_NoPendingMessages_When_DoWork_Then_ReturnFalse()
     {
-        _reader.Setup(r => r.GetNext(It.IsAny<SubscriberId>()))
+        _reader.Setup(r => r.GetNext())
             .ReturnsAsync((SubscribedContext)null!);
         Assert.IsFalse(await _task.RunOne());
     }
@@ -108,7 +105,7 @@ public class ProcessSubscribedTaskFixture
     public async Task Given_AMessage_When_DoWork_Then_CreatesSavepoint_And_InvokesPipeline_And_Completes()
     {
         Assert.IsTrue(await _task.RunOne());
-        _reader.Verify(r => r.GetNext(TestData.DefaultSubscriberId), Times.Once);
+        _reader.Verify(r => r.GetNext(), Times.Once);
         _dataAccess.Verify(d => d.CreateSavepoint("BeforeSubscriptionHandler"), Times.Once);
         _invoker.Verify(d => d.Invoke(_context!), Times.Once);
         _reader.Verify(r => r.Complete(_context!), Times.Once);
@@ -123,7 +120,7 @@ public class ProcessSubscribedTaskFixture
         using var listener = new TestActivityListener(ActivitySources.Messaging);
 
         Assert.IsTrue(await _task.RunOne());
-        _reader.Verify(r => r.GetNext(TestData.DefaultSubscriberId), Times.Once);
+        _reader.Verify(r => r.GetNext(), Times.Once);
         _dataAccess.Verify(d => d.CreateSavepoint("BeforeSubscriptionHandler"), Times.Once);
         _invoker.Verify(d => d.Invoke(_context!), Times.Once);
         _dataAccess.Verify(d => d.RollbackToSavepoint("BeforeSubscriptionHandler"), Times.Once);

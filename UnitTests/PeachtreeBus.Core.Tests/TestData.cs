@@ -32,7 +32,7 @@ public static class TestData
         { "Key2", "Value2" }
     };
 
-    public static readonly SubscriberId UnintializedSubscriberId = (SubscriberId)RuntimeHelpers.GetUninitializedObject(typeof(SubscriberId));
+    public static readonly SubscriberId UninitializedSubscriberId = (SubscriberId)RuntimeHelpers.GetUninitializedObject(typeof(SubscriberId));
 
     public static QueueData CreateQueueData(
         Identity? id = null,
@@ -115,11 +115,11 @@ public static class TestData
 
     public static Headers CreateHeadersWithUnrecognizedMessageClass()
     {
-        const string UnrecognizedMessageClass = "PeachtreeBus.Tests.Sagas.NotARealMessageType, PeachtreeBus.Tests";
-        Assert.IsNull(Type.GetType(UnrecognizedMessageClass), "A message class that was not supposed to exist, exists.");
+        const string unrecognizedMessageClass = "PeachtreeBus.Tests.Sagas.NotARealMessageType, PeachtreeBus.Tests";
+        Assert.IsNull(Type.GetType(unrecognizedMessageClass), "A message class that was not supposed to exist, exists.");
         return new()
         {
-            MessageClass = new(UnrecognizedMessageClass)
+            MessageClass = new(unrecognizedMessageClass)
         };
     }
 
@@ -171,8 +171,11 @@ public static class TestData
     {
         return new()
         {
-            SubscriberId = DefaultSubscriberId,
-            Topics = [DefaultTopic, DefaultTopic2]
+            Subscriptions = 
+            [
+                new(DefaultSubscriberId, DefaultTopic),
+                new(DefaultSubscriberId, DefaultTopic2),
+            ]
         };
     }
 

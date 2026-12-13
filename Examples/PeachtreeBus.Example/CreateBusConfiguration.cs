@@ -1,5 +1,4 @@
-﻿using PeachtreeBus.Subscriptions;
-using System;
+﻿using System;
 using PeachtreeBus.Example.Subscriptions;
 
 namespace PeachtreeBus.Example;
@@ -44,15 +43,14 @@ public static class CreateBusConfiguration
             // If configured this causes the process to search for and process subscribed messages.
             SubscriptionConfiguration = new()
             {
-                // In a real application, each instance of the process would have a different ID.
-                // this can be random, or managed as needed. 
-                SubscriberId = new SubscriberId(Guid.Parse("E00E876C-A9F4-46C4-B0E7-2B27C525FA98")),
-
-                // Causes the process to put into the subscriptions table what categories of
-                // published messages it wants to recieve.
-                // If Empty, then the process will subscribe to nothing, and no messages will
-                // be published to the subscriber.
-                Topics = [Topics.Announcements],
+                // In a real application:
+                // If you want each instance of a process to get the messages, you would use a different subscriber ID for each.
+                // If you only want one instance and don't care which one, you would use the same subscriber ID in each instance. 
+                // You could mix and match and have some topics go to all instances and other topics only go to one instance. 
+                Subscriptions = 
+                [
+                    new(new (Guid.Parse("E00E876C-A9F4-46C4-B0E7-2B27C525FA98")), Topics.Announcements)
+                ],
 
                 // When adding or updating the subscriptions table, this determines how long the subscription
                 // is considered valid for. If the subscription is updated, it will be removed after this amount of time.

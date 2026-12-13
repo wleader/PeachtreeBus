@@ -9,6 +9,7 @@ using PeachtreeBus.Serialization;
 using PeachtreeBus.Subscriptions;
 using PeachtreeBus.Telemetry;
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using RetryResult = PeachtreeBus.Errors.RetryResult;
@@ -30,6 +31,7 @@ namespace PeachtreeBus.Core.Tests.Subscriptions
         private readonly Mock<ISubscribedFailures> _failures = new();
         private readonly Mock<ISubscribedRetryStrategy> _retryStrategy = new();
         private readonly ClassNameService _classNameService = new();
+        private readonly Mock<ISubscriberIdsProvider> _subscriberIdsProvider = new();
 
         private static readonly SubscriberId SubscriberId = new(Guid.Parse("5d7ece7e-b9eb-4b97-91fa-af6bfe50394a"));
 
@@ -38,6 +40,8 @@ namespace PeachtreeBus.Core.Tests.Subscriptions
         private TestSagaMessage1 _nextUserMessage = null!;
         private RetryResult _retryResult;
         private SubscribedContext _context = null!;
+
+        private List<SubscriberId> _subscriberIds = [SubscriberId];
 
         [TestInitialize]
         public void TestInitialize()
@@ -49,6 +53,7 @@ namespace PeachtreeBus.Core.Tests.Subscriptions
             _clock.Reset();
             _failures.Reset();
             _retryStrategy.Reset();
+            _subscriberIdsProvider.Reset();
             
             _clock.SetupGet(x => x.UtcNow)
                 .Returns(new DateTime(2022, 2, 22, 14, 22, 22, 222, DateTimeKind.Utc));
@@ -61,7 +66,8 @@ namespace PeachtreeBus.Core.Tests.Subscriptions
                 _clock.Object,
                 _failures.Object,
                 _retryStrategy.Object,
-                _classNameService);
+                _classNameService,
+                _subscriberIdsProvider.Object);
 
             _nextMessageHeaders = new()
             {
@@ -72,7 +78,7 @@ namespace PeachtreeBus.Core.Tests.Subscriptions
                 subscriberId: SubscriberId,
                 headers: _nextMessageHeaders);
 
-            _dataAccess.Setup(d => d.GetPendingSubscribed(SubscriberId))
+            _dataAccess.Setup(d => d.GetPendingSubscribed(_subscriberIds))
                 .ReturnsAsync(() => _nextMessage);
 
             _nextUserMessage = new();
@@ -81,6 +87,9 @@ namespace PeachtreeBus.Core.Tests.Subscriptions
 
             _retryStrategy.Setup(r => r.DetermineRetry(It.IsAny<SubscribedContext>(), It.IsAny<Exception>(), It.IsAny<FailureCount>()))
                 .Returns(() => _retryResult);
+
+            _subscriberIdsProvider.Setup(x => x.Get())
+                .Returns(() => _subscriberIds);
 
             _context = TestData.CreateSubscribedContext(
                 messageData: TestData.CreateSubscribedData(id: new(1234), notBefore: _clock.Object.UtcNow));
@@ -170,9 +179,9 @@ namespace PeachtreeBus.Core.Tests.Subscriptions
         [TestMethod]
         public async Task GetNext_ReturnsNull()
         {
-            _dataAccess.Setup(d => d.GetPendingSubscribed(SubscriberId))
+            _dataAccess.Setup(d => d.GetPendingSubscribed(_subscriberIds))
                 .ReturnsAsync((SubscribedData?)null);
-            Assert.IsNull(await _reader.GetNext(SubscriberId));
+            Assert.IsNull(await _reader.GetNext());
         }
 
         /// <summary>
@@ -182,7 +191,7 @@ namespace PeachtreeBus.Core.Tests.Subscriptions
         [TestMethod]
         public async Task GetNext_GetsGoodMessage()
         {
-            var context = await _reader.GetNext(SubscriberId);
+            var context = await _reader.GetNext();
 
             Assert.IsNotNull(context);
             Assert.AreSame(_nextMessageHeaders, context.Headers);
@@ -197,7 +206,7 @@ namespace PeachtreeBus.Core.Tests.Subscriptions
         public async Task When_GetNext_Then_CancellationTokenIsProvidedToTheContext()
         {
             var cts = new CancellationTokenSource();
-            var context = await _reader.GetNext(SubscriberId, cts.Token);
+            var context = await _reader.GetNext(cts.Token);
             Assert.IsNotNull(context);
             Assert.AreEqual(cts.Token, context.CancellationToken);
         }
@@ -211,7 +220,7 @@ namespace PeachtreeBus.Core.Tests.Subscriptions
         {
             _nextMessage.Headers = null!;
 
-            var context = await _reader.GetNext(SubscriberId);
+            var context = await _reader.GetNext();
 
             Assert.IsNotNull(context);
             Assert.AreEqual(ClassName.Default, context.MessageClass);
@@ -232,7 +241,7 @@ namespace PeachtreeBus.Core.Tests.Subscriptions
             _nextMessageHeaders.MessageClass =
                 new("PeachtreeBus.Tests.Sagas.TestSagaNotARealMessage, PeachtreeBus.Tests");
 
-            var context = await _reader.GetNext(SubscriberId);
+            var context = await _reader.GetNext();
 
             Assert.IsNotNull(context);
             Assert.AreSame(_nextMessageHeaders, context.Headers);
@@ -253,7 +262,7 @@ namespace PeachtreeBus.Core.Tests.Subscriptions
             _serializer.Setup(s => s.Deserialize(It.IsAny<SerializedData>(), typeof(TestSagaMessage1)))
                 .Throws(new Exception("Test Exception"));
 
-            var context = await _reader.GetNext(SubscriberId);
+            var context = await _reader.GetNext();
 
             Assert.IsNotNull(context);
             Assert.AreSame(_nextMessageHeaders, context.Headers);

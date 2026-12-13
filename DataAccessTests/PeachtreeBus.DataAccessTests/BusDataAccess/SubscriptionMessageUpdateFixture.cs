@@ -35,7 +35,7 @@ public abstract class SubscriptionMessageUpdateFixture : BusDataAccessFixtureBas
         await Task.Delay(10); // wait for the rows to be ready
 
         // get and update a message.
-        var toUpdate = await BusDataAccess.GetPendingSubscribed(testMessage1.SubscriberId);
+        var toUpdate = await BusDataAccess.GetPendingSubscribed([testMessage1.SubscriberId]);
         Assert.IsNotNull(toUpdate);
 
         // set changed values

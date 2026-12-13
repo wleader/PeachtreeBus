@@ -140,6 +140,7 @@ public class BaseRegisterComponentsFixture
         VerifyScopedRegistered<ISubscribedPipelineFactory, SubscribedPipelineFactory>();
         VerifyScopedRegistered<ISubscribedPipeline, SubscribedPipeline>();
         VerifyScopedRegistered<ISubscribedPipelineFinalStep, SubscribedPipelineFinalStep>();
+        VerifySingletonRegistered<ISubscriberIdsProvider, SubscriberIdsProvider>();
     }
 
     private static BusConfiguration CreateBusConfiguration(bool useDefault)
@@ -157,8 +158,7 @@ public class BaseRegisterComponentsFixture
             },
             SubscriptionConfiguration = new()
             {
-                SubscriberId = new(),
-                Topics = [],
+                Subscriptions = [],
                 UseDefaultRetryStrategy = useDefault,
                 UseDefaultFailedHandler = useDefault,
             }

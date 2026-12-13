@@ -23,7 +23,7 @@ public abstract class SubscriptionMessageGetPendingFixture : BusDataAccessFixtur
             notBefore: DateTime.UtcNow.AddHours(1));
         await TestDataAccess.InsertSubscribedPending(testMessage);
         await Task.Delay(10); // wait for the rows to be ready
-        var actual = await BusDataAccess.GetPendingSubscribed(testMessage.SubscriberId);
+        var actual = await BusDataAccess.GetPendingSubscribed([testMessage.SubscriberId]);
         Assert.IsNull(actual);
     }
 
@@ -39,7 +39,7 @@ public abstract class SubscriptionMessageGetPendingFixture : BusDataAccessFixtur
         using var pending = TestDataAccess.LockRows<SubscribedData>(TestConfig.SubscribedPending);
 
         // check that the locked row can not be fetched.
-        var actual = await BusDataAccess.GetPendingSubscribed(testMessage.SubscriberId);
+        var actual = await BusDataAccess.GetPendingSubscribed([testMessage.SubscriberId]);
         Assert.IsNull(actual);
     }
 
@@ -51,10 +51,10 @@ public abstract class SubscriptionMessageGetPendingFixture : BusDataAccessFixtur
             notBefore: DateTime.UtcNow.AddMilliseconds(200));
         await TestDataAccess.InsertSubscribedPending(testMessage);
         await Task.Delay(10); // wait for the rows to be ready
-        var actual = await BusDataAccess.GetPendingSubscribed(testMessage.SubscriberId);
+        var actual = await BusDataAccess.GetPendingSubscribed([testMessage.SubscriberId]);
         Assert.IsNull(actual);
         await Task.Delay(400);
-        actual = await BusDataAccess.GetPendingSubscribed(testMessage.SubscriberId);
+        actual = await BusDataAccess.GetPendingSubscribed([testMessage.SubscriberId]);
         Assert.IsNotNull(actual);
         DataAssert.AreEqual(testMessage, actual);
     }
@@ -68,7 +68,7 @@ public abstract class SubscriptionMessageGetPendingFixture : BusDataAccessFixtur
 
         await Task.Delay(10); // wait for the rows to be ready
 
-        var actual = await BusDataAccess.GetPendingSubscribed(testMessage.SubscriberId);
+        var actual = await BusDataAccess.GetPendingSubscribed([testMessage.SubscriberId]);
         Assert.IsNotNull(actual);
         DataAssert.AreEqual(testMessage, actual);
     }
@@ -88,7 +88,7 @@ public abstract class SubscriptionMessageGetPendingFixture : BusDataAccessFixtur
         BusDataAccess.BeginTransaction();
         try
         {
-            var actual = await BusDataAccess.GetPendingSubscribed(testMessage1.SubscriberId);
+            var actual = await BusDataAccess.GetPendingSubscribed([testMessage1.SubscriberId]);
             Assert.IsNotNull(actual, "Did not read a message back.");
 
             using var data = TestDataAccess.LockRows<SubscribedData>(TestConfig.SubscribedPending);
@@ -123,7 +123,7 @@ public abstract class SubscriptionMessageGetPendingFixture : BusDataAccessFixtur
 
         await Task.Delay(10); // wait for the rows to be ready
 
-        var actual = await BusDataAccess.GetPendingSubscribed(subscriber);
+        var actual = await BusDataAccess.GetPendingSubscribed([subscriber]);
         Assert.IsNotNull(actual);
         DataAssert.AreEqual(highMessage, actual);
     }
@@ -132,6 +132,36 @@ public abstract class SubscriptionMessageGetPendingFixture : BusDataAccessFixtur
     public async Task GetPendingSubscriptionMessage_ThrowsIfSubscriberIsGuidEmpty()
     {
         await Assert.ThrowsExactlyAsync<SubscriberIdException>(() =>
-            BusDataAccess.GetPendingSubscribed(TestData.UnintializedSubscriberId));
+            BusDataAccess.GetPendingSubscribed([TestData.UninitializedSubscriberId]));
+    }
+    
+    [TestMethod]
+    public async Task Given_PendingMessagesForMultipleSubscribers_When_GetPending_Then_MultipleMessagesAreReturned()
+    {
+        var subscriber1 = SubscriberId.New();
+
+        var lowMessage = TestData.CreateSubscribedData(
+            priority: 1,
+            notBefore: DateTime.UtcNow.AddMinutes(-2),
+            subscriberId: subscriber1);
+        await TestDataAccess.InsertSubscribedPending(lowMessage);
+
+        var subscriber2 = SubscriberId.New();
+        var highMessage = TestData.CreateSubscribedData(
+            priority: 2,
+            notBefore: DateTime.UtcNow.AddMinutes(-1),
+            subscriberId: subscriber2);
+        await TestDataAccess.InsertSubscribedPending(highMessage);
+
+        await Task.Delay(10); // wait for the rows to be ready
+        
+        var actual = await BusDataAccess.GetPendingSubscribed([subscriber1, subscriber2]);
+        Assert.IsNotNull(actual);
+        Assert.AreEqual(highMessage.MessageId, actual.MessageId);
+        
+        await BusDataAccess.CompleteMessage(actual);
+        actual = await BusDataAccess.GetPendingSubscribed([subscriber1, subscriber2]);
+        Assert.IsNotNull(actual);
+        Assert.AreEqual(lowMessage.MessageId, actual.MessageId);
     }
 }

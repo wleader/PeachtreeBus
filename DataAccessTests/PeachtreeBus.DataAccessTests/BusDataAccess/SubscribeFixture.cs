@@ -120,6 +120,6 @@ public abstract class SubscribeFixture : BusDataAccessFixtureBase
     public async Task Given_UninitializedSubscriberId_When_Subscribe_Then_Throws()
     {
         await Assert.ThrowsExactlyAsync<SubscriberIdException>(() =>
-            BusDataAccess.Subscribe(TestData.UnintializedSubscriberId, TestData.DefaultTopic, DateTime.UtcNow.AddMinutes(30)));
+            BusDataAccess.Subscribe(TestData.UninitializedSubscriberId, TestData.DefaultTopic, DateTime.UtcNow.AddMinutes(30)));
     }
 }

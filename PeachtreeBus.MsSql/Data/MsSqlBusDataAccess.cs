@@ -7,7 +7,9 @@ using PeachtreeBus.Sagas;
 using PeachtreeBus.Subscriptions;
 using PeachtreeBus.Telemetry;
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 
@@ -430,10 +432,10 @@ public class MsSqlBusDataAccess(
     /// <summary>
     /// Gets an eligible pending subscribed message.
     /// </summary>
-    /// <param name="subscriberId"></param>
+    /// <param name="subscribers"></param>
     /// <returns></returns>
     /// <exception cref="ArgumentException"></exception>
-    public async Task<SubscribedData?> GetPendingSubscribed(SubscriberId subscriberId)
+    public async Task<SubscribedData?> GetPendingSubscribed(IEnumerable<SubscriberId> subscribers)
     {
         // UPDLOCK makes this row unavailable to other connections and transactions.
         // READPAST to skip any rows that are locked by other connections and transactions.
@@ -445,7 +447,7 @@ public class MsSqlBusDataAccess(
             SELECT TOP 1 [Id], [SubscriberId], [Topic], [ValidUntil], [MessageId], [Priority], [NotBefore], [Enqueued], [Completed], [Failed], [Retries], [Headers], [Body]
                 FROM [{0}].[Subscribed_Pending] WITH(UPDLOCK, READPAST, ROWLOCK)
                 WHERE NotBefore < SYSUTCDATETIME()
-                AND SubscriberId = @SubscriberId
+                AND SubscriberId IN @Subscribers
                 ORDER BY [Priority] DESC
             """;
 
@@ -454,13 +456,13 @@ public class MsSqlBusDataAccess(
         var query = string.Format(statement, configuration.Schema);
 
         var p = new DynamicParameters();
-        p.Add("@SubscriberId", subscriberId);
+        p.Add("@Subscribers", subscribers.Select(x => x.RequireValid().Value));
 
         return await LogIfError(dapper.QueryFirstOrDefault<SubscribedData>(query, p));
     }
 
     /// <inheritdoc/>
-    public async Task<long> EstimateSubscribedPending(SubscriberId subscriberId)
+    public async Task<long> EstimateSubscribedPending(IEnumerable<SubscriberId> subscribers)
     {
         // this table has an index that works well for this
         // and the volume of subscribed messages is expected to be lower than
@@ -469,7 +471,7 @@ public class MsSqlBusDataAccess(
             """
             SELECT COUNT(*)
             FROM [{0}].[Subscribed_Pending] WITH (READPAST, READCOMMITTEDLOCK)
-            WHERE SubscriberId = @SubscriberId
+            WHERE SubscriberId IN @Subscribers
             AND NotBefore < SYSUTCDATETIME()
             """;
 
@@ -478,7 +480,7 @@ public class MsSqlBusDataAccess(
         var query = string.Format(estimateQueuedStatement, configuration.Schema);
 
         var p = new DynamicParameters();
-        p.Add("@SubscriberId", subscriberId);
+        p.Add("@Subscribers", subscribers.Select(x => x.RequireValid().Value));
 
         return await LogIfError(dapper.ExecuteScalar<long>(query, p));
     }

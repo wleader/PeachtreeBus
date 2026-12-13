@@ -6,6 +6,8 @@ using PeachtreeBus.Data;
 using PeachtreeBus.DatabaseSharing;
 using PeachtreeBus.Errors;
 using System;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace PeachtreeBus.Core.Tests.Data;
 
@@ -56,6 +58,16 @@ public abstract class MsSqlBusDataAccessFixtureBase
         Assert.IsNotNull(parameters);
         var actual = parameters.Get<T>(parameterName);
         Assert.AreEqual(expected, actual);
+    }
+
+    protected void AssertEnumerableParameterSet<T>(string parameterName, IEnumerable<T> expected)
+    {
+        Assert.AreEqual(1, _dapperMethods.Invocations.Count);
+        var parameters = (DynamicParameters?)_dapperMethods.Invocations[0].Arguments[1];
+        Assert.IsNotNull(parameters);
+        var actual = parameters.Get<IEnumerable<T>>(parameterName);
+        Assert.IsNotNull(actual);
+        Assert.IsTrue(expected.SequenceEqual(actual));
     }
 
     protected class TestException : Exception;

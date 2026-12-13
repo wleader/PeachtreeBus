@@ -221,8 +221,7 @@ public abstract class BaseRegisterComponentsFixture<TContainer>
             Schema = new("PeachTreeBus"),
             SubscriptionConfiguration = new()
             {
-                Topics = [],
-                SubscriberId = new(),
+                Subscriptions = [],
                 UseDefaultFailedHandler = value,
             }
         };
@@ -307,8 +306,7 @@ public abstract class BaseRegisterComponentsFixture<TContainer>
             Schema = new("PeachTreeBus"),
             SubscriptionConfiguration = new()
             {
-                Topics = [],
-                SubscriberId = new(),
+                Subscriptions = [],
                 UseDefaultRetryStrategy = value,
             }
         };

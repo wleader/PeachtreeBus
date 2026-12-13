@@ -1,9 +1,9 @@
 ﻿using Microsoft.Extensions.Logging;
 using PeachtreeBus.Data;
-using PeachtreeBus.Exceptions;
 using PeachtreeBus.Tasks;
 using PeachtreeBus.Telemetry;
 using System;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -15,7 +15,6 @@ public class ProcessSubscribedTask(
     ILogger<ProcessSubscribedTask> log,
     ISystemClock clock,
     ISubscribedReader reader,
-    IBusConfiguration configuration,
     IMeters meters,
     IBusDataAccess dataAccess,
     ISubscribedPipelineInvoker pipelineInvoker)
@@ -23,16 +22,12 @@ public class ProcessSubscribedTask(
 {
     public async Task<bool> RunOne(CancellationToken cancellationToken = default)
     {
-        // if this throws, it's because the tracker
-        // returned true to ShouldStart when it shouldn't have.
-        var sConfig = UnreachableException.ThrowIfNull(configuration.SubscriptionConfiguration);
-
         const string savepointName = "BeforeSubscriptionHandler";
 
         var started = clock.UtcNow;
 
         // get a message.
-        var context = await reader.GetNext(sConfig.SubscriberId, cancellationToken);
+        var context = await reader.GetNext(cancellationToken);
 
         // there are no messages, so we are done. Return false so the transaction will roll back,  will sleep for a while.
         if (context == null)
@@ -105,14 +100,14 @@ public interface IProcessSubscribedEstimator : IEstimator;
 
 public class ProcessSubscribedEstimator(
     IBusDataAccess dataAccess,
-    IBusConfiguration busConfiguration)
+    ISubscriberIdsProvider subscriberIdsProvider)
     : IProcessSubscribedEstimator
 {
     public async Task<int> EstimateDemand()
     {
-        var c = busConfiguration.SubscriptionConfiguration;
-        return c is null
-            ? 0
-            : (int)await dataAccess.EstimateSubscribedPending(c.SubscriberId);
+        var ids = subscriberIdsProvider.Get();
+        return ids.Any()
+            ? (int)await dataAccess.EstimateSubscribedPending(ids)
+            : 0;
     }
 }

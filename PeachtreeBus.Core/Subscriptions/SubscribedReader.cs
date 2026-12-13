@@ -9,7 +9,6 @@ using System.Threading.Tasks;
 
 namespace PeachtreeBus.Subscriptions
 {
-
     /// <summary>
     /// Defines an interface for reading and updating subscription messages.
     /// </summary>
@@ -18,12 +17,11 @@ namespace PeachtreeBus.Subscriptions
         /// <summary>
         /// Gets one message and deserializes it and its headers into a message context.
         /// </summary>
-        /// <param name="subscriberId"></param>
         /// <param name="cancellationToken"></param>
         /// <returns></returns>
-        Task<SubscribedContext?> GetNext(SubscriberId subscriberId, CancellationToken cancellationToken = default);
-        Task Complete(SubscribedContext subsriptionContext);
-        Task Fail(SubscribedContext subsriptionContext, Exception ex);
+        Task<SubscribedContext?> GetNext(CancellationToken cancellationToken = default);
+        Task Complete(SubscribedContext subscriptionContext);
+        Task Fail(SubscribedContext subscriptionContext, Exception ex);
     }
 
     /// <summary>
@@ -37,73 +35,63 @@ namespace PeachtreeBus.Subscriptions
         ISystemClock clock,
         ISubscribedFailures failures,
         ISubscribedRetryStrategy retryStrategy,
-        IClassNameService classNameService)
+        IClassNameService classNameService,
+        ISubscriberIdsProvider subscriberIdsProvider)
         : ISubscribedReader
     {
-        private readonly IBusDataAccess _dataAccess = dataAccess;
-        private readonly ISerializer _serializer = serializer;
-        private readonly ILogger<SubscribedReader> _log = log;
-        private readonly IMeters _meters = meters;
-        private readonly ISystemClock _clock = clock;
-        private readonly ISubscribedFailures _failures = failures;
-        private readonly ISubscribedRetryStrategy _retryStrategy = retryStrategy;
-        private readonly IClassNameService _classNameService = classNameService;
-
         /// <summary>
         /// Completes a subscribed message
         /// </summary>
-        /// <param name="context"></param>
+        /// <param name="subscriptionContext"></param>
         /// <returns></returns>
-        public async Task Complete(SubscribedContext context)
+        public async Task Complete(SubscribedContext subscriptionContext)
         {
-            context.Data.Completed = _clock.UtcNow;
-            _meters.CompleteMessage();
-            await _dataAccess.CompleteMessage(context.Data);
+            subscriptionContext.Data.Completed = clock.UtcNow;
+            meters.CompleteMessage();
+            await dataAccess.CompleteMessage(subscriptionContext.Data);
         }
 
         /// <summary>
-        /// Failes a subscribed message
+        /// Fails a subscribed message
         /// </summary>
-        /// <param name="context"></param>
+        /// <param name="subscriptionContext"></param>
         /// <param name="exception"></param>
         /// <returns></returns>
-        public async Task Fail(SubscribedContext context, Exception exception)
+        public async Task Fail(SubscribedContext subscriptionContext, Exception exception)
         {
-            context.Data.Retries++;
-            context.Headers.ExceptionDetails = exception.ToString();
-            context.Data.Headers = context.Headers;
+            subscriptionContext.Data.Retries++;
+            subscriptionContext.Headers.ExceptionDetails = exception.ToString();
+            subscriptionContext.Data.Headers = subscriptionContext.Headers;
 
-            var retryResult = _retryStrategy.DetermineRetry(context, exception, context.Data.Retries);
+            var retryResult = retryStrategy.DetermineRetry(subscriptionContext, exception, subscriptionContext.Data.Retries);
 
             if (retryResult.ShouldRetry)
             {
-                context.Data.NotBefore = _clock.UtcNow.Add(retryResult.Delay);
-                _log.MessageWillBeRetried(context.Data.MessageId, context.SubscriberId, context.Data.NotBefore);
-                _meters.RetryMessage();
-                await _dataAccess.UpdateMessage(context.Data);
+                subscriptionContext.Data.NotBefore = clock.UtcNow.Add(retryResult.Delay);
+                log.MessageWillBeRetried(subscriptionContext.Data.MessageId, subscriptionContext.SubscriberId, subscriptionContext.Data.NotBefore);
+                meters.RetryMessage();
+                await dataAccess.UpdateMessage(subscriptionContext.Data);
             }
             else
             {
-                _log.MessageFailed(context.Data.MessageId, context.SubscriberId);
-                context.Data.Failed = _clock.UtcNow;
-                _meters.FailMessage();
-                await _dataAccess.FailMessage(context.Data);
-                await _failures.Failed(context, context.Message, exception);
+                log.MessageFailed(subscriptionContext.Data.MessageId, subscriptionContext.SubscriberId);
+                subscriptionContext.Data.Failed = clock.UtcNow;
+                meters.FailMessage();
+                await dataAccess.FailMessage(subscriptionContext.Data);
+                await failures.Failed(subscriptionContext, subscriptionContext.Message, exception);
             }
         }
 
         /// <summary>
         /// Reads an eligible subscribed message.
         /// </summary>
-        /// <param name="subscriberId"></param>
         /// <param name="cancellationToken"></param>
         /// <returns></returns>
-        public async Task<SubscribedContext?> GetNext(SubscriberId subscriberId,
-            CancellationToken cancellationToken = default)
+        public async Task<SubscribedContext?> GetNext(CancellationToken cancellationToken = default)
         {
             // get a message.
-            // if it retuned null there is no message to pocess currently.
-            var subscriptionMessage = await _dataAccess.GetPendingSubscribed(subscriberId);
+            // if it retuned null there is no message to process currently.
+            var subscriptionMessage = await dataAccess.GetPendingSubscribed(subscriberIdsProvider.Get());
             if (subscriptionMessage == null) return null;
 
             var context = new SubscribedContext()
@@ -115,7 +103,7 @@ namespace PeachtreeBus.Subscriptions
 
             if (context.Headers is null)
             {
-                _log.HeaderNotDeserializable(subscriptionMessage.MessageId, subscriberId);
+                log.HeaderNotDeserializable(subscriptionMessage.MessageId, context.SubscriberId);
                 // this might not work, The body might deserialize but there won't be an
                 // IHandleMessages<System.Object> so it won't get handled. This really just gives
                 // us a chance to get farther and log more about the bad message.
@@ -124,24 +112,24 @@ namespace PeachtreeBus.Subscriptions
             }
 
             // Deserialize the message.
-            var messageType = _classNameService.GetTypeForClassName(context.MessageClass);
+            var messageType = classNameService.GetTypeForClassName(context.MessageClass);
             if (messageType is null)
             {
-                _log.MessageClassNotRecognized(
+                log.MessageClassNotRecognized(
                     context.MessageClass,
                     context.MessageId,
-                    subscriberId);
+                    context.SubscriberId);
 
                 return context;
             }
 
             try
             {
-                context.Message = _serializer.Deserialize(subscriptionMessage.Body, messageType);
+                context.Message = serializer.Deserialize(subscriptionMessage.Body, messageType);
             }
             catch (Exception ex)
             {
-                _log.BodyNotDeserializable(subscriptionMessage.MessageId, subscriberId, ex);
+                log.BodyNotDeserializable(subscriptionMessage.MessageId, context.SubscriberId, ex);
             }
 
             return context;

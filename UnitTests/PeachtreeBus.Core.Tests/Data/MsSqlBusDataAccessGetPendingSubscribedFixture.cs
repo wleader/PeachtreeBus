@@ -1,6 +1,8 @@
-﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
-using PeachtreeBus.Subscriptions;
+﻿using System.Collections.Generic;
+using System.Linq;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System.Threading.Tasks;
+using PeachtreeBus.Subscriptions;
 
 namespace PeachtreeBus.Core.Tests.Data;
 
@@ -10,14 +12,15 @@ public class MsSqlBusDataAccessGetPendingSubscribedFixture : MsSqlBusDataAccessF
     [TestMethod]
     public async Task Given_SubscriberId_When_GetPendingSubscribed_Then_TableNameIsSet()
     {
-        await _dataAccess.GetPendingSubscribed(TestData.DefaultSubscriberId);
+        await _dataAccess.GetPendingSubscribed([TestData.DefaultSubscriberId]);
         AssertStatementContains("FROM [PBus].[Subscribed_Pending]");
     }
 
     [TestMethod]
     public async Task Given_SubscriberId_When_GetPendingSubscribed_Then_ParametersAreSet()
     {
-        await _dataAccess.GetPendingSubscribed(TestData.DefaultSubscriberId);
-        AssertParameterSet("@SubscriberId", TestData.DefaultSubscriberId);
+        List<SubscriberId> ids = [TestData.DefaultSubscriberId];
+        await _dataAccess.GetPendingSubscribed(ids);
+        AssertEnumerableParameterSet("@Subscribers", ids.Select(x=>x.Value));
     }
 }

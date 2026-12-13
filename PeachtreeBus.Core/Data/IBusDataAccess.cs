@@ -1,4 +1,5 @@
-﻿using PeachtreeBus.Queues;
+﻿using System.Collections.Generic;
+using PeachtreeBus.Queues;
 using PeachtreeBus.Sagas;
 using PeachtreeBus.Subscriptions;
 using System.Threading.Tasks;
@@ -136,16 +137,16 @@ namespace PeachtreeBus.Data
         /// Gets one message, locking it for update.
         /// Skips locked messages.
         /// </summary>
-        /// <param name="subscriberId">Which subscriber to get a message for.</param>
+        /// <param name="subscribers">Which subscriber to get a message for.</param>
         /// <returns></returns>
-        Task<SubscribedData?> GetPendingSubscribed(SubscriberId subscriberId);
+        Task<SubscribedData?> GetPendingSubscribed(IEnumerable<SubscriberId> subscribers);
 
         /// <summary>
         /// Attempts to count the number of pending subscribed messages for a subscriber.
         /// </summary>
-        /// <param name="subscriberId"></param>
+        /// <param name="subscribers"></param>
         /// <returns></returns>
-        Task<long> EstimateSubscribedPending(SubscriberId subscriberId);
+        Task<long> EstimateSubscribedPending(IEnumerable<SubscriberId> subscribers);
 
         /// <summary>
         /// Adds a Subscribed message for each subscriber of the topic.

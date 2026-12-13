@@ -31,17 +31,17 @@ public class UpdateSubscriptionsTask(
     ISystemClock clock)
     : IUpdateSubscriptionsTask
 {
-    private bool _taskComplete = false;
+    private bool _taskComplete;
     public async Task<bool> RunOne(CancellationToken cancellationToken = default)
     {
         var config = configuration.SubscriptionConfiguration;
         if (_taskComplete || config is null) return false;
         var until = clock.UtcNow.Add(config.Lifespan);
-        foreach (var topic in config.Topics)
+        foreach (var subscription in config.Subscriptions)
         {
             await dataAccess.Subscribe(
-                config.SubscriberId,
-                topic,
+                subscription.SubscriberId,
+                subscription.Topic,
                 until);
         }
         _taskComplete = true;

@@ -1,5 +1,7 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using Dapper;
@@ -362,7 +364,7 @@ public class PostgreSqlBusDataAccess(
         await LogIfError(dapper.Execute(statement, p));
     }
 
-    public async Task<SubscribedData?> GetPendingSubscribed(SubscriberId subscriberId)
+    public async Task<SubscribedData?> GetPendingSubscribed(IEnumerable<SubscriberId> subscribers)
     {
         // FOR UPDATE SKIP LOCKED
         // makes this row unavailable to other connections and transactions.
@@ -374,7 +376,7 @@ public class PostgreSqlBusDataAccess(
                    completed, failed, retries, headers, body
                 FROM {0}.Subscribed_Pending
                 WHERE not_before < NOW()
-                AND subscriber_id = @SubscriberId
+                AND subscriber_id = ANY(@Subscribers)
                 ORDER BY priority DESC
                 LIMIT 1
                 FOR UPDATE SKIP LOCKED;
@@ -385,18 +387,18 @@ public class PostgreSqlBusDataAccess(
         var query = string.Format(statement, configuration.Schema);
 
         var p = new DynamicParameters();
-        p.Add("@SubscriberId", subscriberId);
+        p.Add("@Subscribers", subscribers.Select(x => x.RequireValid().Value).ToList());
 
         return await LogIfError(dapper.QueryFirstOrDefault<SubscribedData>(query, p));
     }
 
-    public async Task<long> EstimateSubscribedPending(SubscriberId subscriberId)
+    public async Task<long> EstimateSubscribedPending(IEnumerable<SubscriberId> subscribers)
     {
         const string estimateQueuedStatement =
             """
             SELECT COUNT(*)
             FROM {0}.subscribed_pending
-            WHERE subscriber_id = @SubscriberId
+            WHERE subscriber_id = ANY(@Subscribers)
             AND not_before < NOW()
             """;
 
@@ -405,7 +407,7 @@ public class PostgreSqlBusDataAccess(
         var query = string.Format(estimateQueuedStatement, configuration.Schema);
 
         var p = new DynamicParameters();
-        p.Add("@SubscriberId", subscriberId);
+        p.Add("@Subscribers", subscribers.Select(x => x.RequireValid().Value).ToList());
 
         return await LogIfError(dapper.ExecuteScalar<long>(query, p));
     }

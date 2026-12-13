@@ -23,7 +23,7 @@ public abstract class SubscriptionMessageFailedFixture : BusDataAccessFixtureBas
         await Task.Delay(10); // wait for the rows to be ready
 
         // get and complete a message.
-        var messageToComplete = await BusDataAccess.GetPendingSubscribed(testMessage1.SubscriberId);
+        var messageToComplete = await BusDataAccess.GetPendingSubscribed([testMessage1.SubscriberId]);
         Assert.IsNotNull(messageToComplete);
         messageToComplete.Completed = DateTime.UtcNow;
         // screw with the fields that shouldn't change.
