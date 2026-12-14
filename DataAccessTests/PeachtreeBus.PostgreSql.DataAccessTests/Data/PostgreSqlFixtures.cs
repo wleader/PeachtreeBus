@@ -64,6 +64,9 @@ public class PostgreSqlSubscriptionExpireMessagesFixture : SubscriptionExpireMes
 public class PostgreSqlSubscribeFixture : SubscribeFixture;
 
 [TestClass]
+public class PostgreSqlUnsubscribeFixture : UnsubscribeFixture;
+
+[TestClass]
 public class PostgreSqlSubscriptionMessageCompleteFixture : SubscriptionMessageCompleteFixture;
 
 [TestClass]

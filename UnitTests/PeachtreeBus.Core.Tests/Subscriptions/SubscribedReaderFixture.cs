@@ -9,9 +9,9 @@ using PeachtreeBus.Serialization;
 using PeachtreeBus.Subscriptions;
 using PeachtreeBus.Telemetry;
 using System;
-using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using PeachtreeBus.Testing.Subscriptions;
 using RetryResult = PeachtreeBus.Errors.RetryResult;
 
 namespace PeachtreeBus.Core.Tests.Subscriptions
@@ -31,7 +31,7 @@ namespace PeachtreeBus.Core.Tests.Subscriptions
         private readonly Mock<ISubscribedFailures> _failures = new();
         private readonly Mock<ISubscribedRetryStrategy> _retryStrategy = new();
         private readonly ClassNameService _classNameService = new();
-        private readonly Mock<ISubscriberIdsProvider> _subscriberIdsProvider = new();
+        private readonly MockSubscriptionData _subscriptionData = new();
 
         private static readonly SubscriberId SubscriberId = new(Guid.Parse("5d7ece7e-b9eb-4b97-91fa-af6bfe50394a"));
 
@@ -40,8 +40,6 @@ namespace PeachtreeBus.Core.Tests.Subscriptions
         private TestSagaMessage1 _nextUserMessage = null!;
         private RetryResult _retryResult;
         private SubscribedContext _context = null!;
-
-        private List<SubscriberId> _subscriberIds = [SubscriberId];
 
         [TestInitialize]
         public void TestInitialize()
@@ -53,7 +51,7 @@ namespace PeachtreeBus.Core.Tests.Subscriptions
             _clock.Reset();
             _failures.Reset();
             _retryStrategy.Reset();
-            _subscriberIdsProvider.Reset();
+            _subscriptionData.Reset();
             
             _clock.SetupGet(x => x.UtcNow)
                 .Returns(new DateTime(2022, 2, 22, 14, 22, 22, 222, DateTimeKind.Utc));
@@ -67,7 +65,7 @@ namespace PeachtreeBus.Core.Tests.Subscriptions
                 _failures.Object,
                 _retryStrategy.Object,
                 _classNameService,
-                _subscriberIdsProvider.Object);
+                _subscriptionData.Object);
 
             _nextMessageHeaders = new()
             {
@@ -77,8 +75,10 @@ namespace PeachtreeBus.Core.Tests.Subscriptions
             _nextMessage = TestData.CreateSubscribedData(id: new(12345), priority: 24,
                 subscriberId: SubscriberId,
                 headers: _nextMessageHeaders);
+            
+            _subscriptionData.Given_CurrentSubscriberIds([SubscriberId]);
 
-            _dataAccess.Setup(d => d.GetPendingSubscribed(_subscriberIds))
+            _dataAccess.Setup(d => d.GetPendingSubscribed(_subscriptionData.CurrentSubscriberIds))
                 .ReturnsAsync(() => _nextMessage);
 
             _nextUserMessage = new();
@@ -87,9 +87,6 @@ namespace PeachtreeBus.Core.Tests.Subscriptions
 
             _retryStrategy.Setup(r => r.DetermineRetry(It.IsAny<SubscribedContext>(), It.IsAny<Exception>(), It.IsAny<FailureCount>()))
                 .Returns(() => _retryResult);
-
-            _subscriberIdsProvider.Setup(x => x.Get())
-                .Returns(() => _subscriberIds);
 
             _context = TestData.CreateSubscribedContext(
                 messageData: TestData.CreateSubscribedData(id: new(1234), notBefore: _clock.Object.UtcNow));
@@ -179,7 +176,7 @@ namespace PeachtreeBus.Core.Tests.Subscriptions
         [TestMethod]
         public async Task GetNext_ReturnsNull()
         {
-            _dataAccess.Setup(d => d.GetPendingSubscribed(_subscriberIds))
+            _dataAccess.Setup(d => d.GetPendingSubscribed(_subscriptionData.CurrentSubscriberIds))
                 .ReturnsAsync((SubscribedData?)null);
             Assert.IsNull(await _reader.GetNext());
         }

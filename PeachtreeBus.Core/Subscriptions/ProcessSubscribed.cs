@@ -100,12 +100,12 @@ public interface IProcessSubscribedEstimator : IEstimator;
 
 public class ProcessSubscribedEstimator(
     IBusDataAccess dataAccess,
-    ISubscriberIdsProvider subscriberIdsProvider)
+    ISubscriptionData subscriptionData)
     : IProcessSubscribedEstimator
 {
     public async Task<int> EstimateDemand()
     {
-        var ids = subscriberIdsProvider.Get();
+        var ids = subscriptionData.CurrentSubscriberIds;
         return ids.Any()
             ? (int)await dataAccess.EstimateSubscribedPending(ids)
             : 0;

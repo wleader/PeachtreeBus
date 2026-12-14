@@ -122,7 +122,8 @@ public class RegisterComponents(IRegistrationProvider provider)
         provider.RegisterScoped<IProcessSubscribedEstimator, ProcessSubscribedEstimator>();
         provider.RegisterSingleton<ICircuitBreakerProvider, CircuitBreakerProvider>();
         provider.RegisterSingleton<ICircuitBreakerConfigurationProvider, CircuitBreakerConfigurationProvider>();
-        provider.RegisterSingleton<ISubscriberIdsProvider, SubscriberIdsProvider>();
+        provider.RegisterSingleton<ISubscriptionData, SubscriptionData>();
+        provider.RegisterScoped<ISubscriptionManager, SubscriptionManager>();
     }
 
     private void RegisterConditional(IBusConfiguration busConfiguration)

@@ -364,6 +364,32 @@ public class PostgreSqlBusDataAccess(
         await LogIfError(dapper.Execute(statement, p));
     }
 
+    /// <summary>
+    /// Removes a subscription.
+    /// </summary>
+    /// <param name="subscriberId">Which subscriber is unsubscribing.</param>
+    /// <param name="topic">What topic the subscriber no longer wants messages for.</param>
+    /// <returns></returns>
+    public async Task Unsubscribe(SubscriberId subscriberId, Topic topic)
+    {
+        const string unsubscribeStatement =
+            """
+            DELETE FROM {0}.Subscriptions
+            WHERE subscriber_id = @SubscriberId
+            AND topic = @Topic
+            """;
+
+        using var _ = StartActivity();
+
+        string statement = string.Format(unsubscribeStatement, configuration.Schema);
+
+        var p = new DynamicParameters();
+        p.Add("@SubscriberId", subscriberId);
+        p.Add("@Topic", topic);
+
+        await LogIfError(dapper.Execute(statement, p));
+    }
+
     public async Task<SubscribedData?> GetPendingSubscribed(IEnumerable<SubscriberId> subscribers)
     {
         // FOR UPDATE SKIP LOCKED

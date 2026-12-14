@@ -36,7 +36,7 @@ namespace PeachtreeBus.Subscriptions
         ISubscribedFailures failures,
         ISubscribedRetryStrategy retryStrategy,
         IClassNameService classNameService,
-        ISubscriberIdsProvider subscriberIdsProvider)
+        ISubscriptionData subscriptionData)
         : ISubscribedReader
     {
         /// <summary>
@@ -91,7 +91,7 @@ namespace PeachtreeBus.Subscriptions
         {
             // get a message.
             // if it retuned null there is no message to process currently.
-            var subscriptionMessage = await dataAccess.GetPendingSubscribed(subscriberIdsProvider.Get());
+            var subscriptionMessage = await dataAccess.GetPendingSubscribed(subscriptionData.CurrentSubscriberIds);
             if (subscriptionMessage == null) return null;
 
             var context = new SubscribedContext()

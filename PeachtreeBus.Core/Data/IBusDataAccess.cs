@@ -128,10 +128,18 @@ namespace PeachtreeBus.Data
         /// Adds or updates subscriptions.
         /// </summary>
         /// <param name="subscriberId">Which subscriber is subscribing.</param>
-        /// <param name="topic">What topic of messages the subscriber wants.</param>
+        /// <param name="topic">What topic the subscriber wants to receive messages for.</param>
         /// <param name="until">After what time is the subscription no longer valid.</param>
         /// <returns></returns>
         Task Subscribe(SubscriberId subscriberId, Topic topic, UtcDateTime until);
+        
+        /// <summary>
+        /// Removes a subscription.
+        /// </summary>
+        /// <param name="subscriberId">Which subscriber is unsubscribing.</param>
+        /// <param name="topic">What topic the subscriber no longer wants messages for.</param>
+        /// <returns></returns>
+        Task Unsubscribe(SubscriberId subscriberId, Topic topic);
 
         /// <summary>
         /// Gets one message, locking it for update.

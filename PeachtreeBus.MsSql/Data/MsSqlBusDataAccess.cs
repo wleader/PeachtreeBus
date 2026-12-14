@@ -430,6 +430,32 @@ public class MsSqlBusDataAccess(
     }
 
     /// <summary>
+    /// Removes a subscription.
+    /// </summary>
+    /// <param name="subscriberId">Which subscriber is unsubscribing.</param>
+    /// <param name="topic">What topic the subscriber no longer wants messages for.</param>
+    /// <returns></returns>
+    public async Task Unsubscribe(SubscriberId subscriberId, Topic topic)
+    {
+        const string unsubscribeStatement =
+            """
+            DELETE FROM [{0}].[Subscriptions] WITH (ROWLOCK)
+            WHERE [SubscriberId] = @SubscriberId
+            AND [Topic] = @Topic
+            """;
+
+        using var _ = StartActivity();
+
+        string statement = string.Format(unsubscribeStatement, configuration.Schema);
+
+        var p = new DynamicParameters();
+        p.Add("@SubscriberId", subscriberId);
+        p.Add("@Topic", topic);
+
+        await LogIfError(dapper.Execute(statement, p));
+    }
+
+    /// <summary>
     /// Gets an eligible pending subscribed message.
     /// </summary>
     /// <param name="subscribers"></param>

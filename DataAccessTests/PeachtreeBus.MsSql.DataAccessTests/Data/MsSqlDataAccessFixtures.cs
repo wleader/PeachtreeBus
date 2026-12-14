@@ -64,6 +64,9 @@ public class MsSqlSubscriptionExpireMessagesFixture : SubscriptionExpireMessages
 public class MsSqlSubscribeFixture : SubscribeFixture;
 
 [TestClass]
+public class MsSqlUnsubscribeFixture : UnsubscribeFixture;
+
+[TestClass]
 public class MsSqlSubscriptionMessageCompleteFixture : SubscriptionMessageCompleteFixture;
 
 [TestClass]

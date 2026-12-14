@@ -9,9 +9,15 @@
     </ItemGroup>
     <ItemGroup>
         <ProjectReference Include="..\PeachtreeBus.Abstractions\PeachtreeBus.Abstractions.csproj" />
+        <ProjectReference Include="..\PeachtreeBus.Core\PeachtreeBus.Core.csproj" />
     </ItemGroup>
     <ItemGroup>
         <None Update="README.md" Pack="true" PackagePath="\" />
         <None Include="..\icon.png" Pack="true" PackagePath="\" />
+    </ItemGroup>
+    <ItemGroup>
+      <Reference Include="MSTest.TestFramework">
+        <HintPath>..\..\..\..\.nuget\packages\mstest.testframework\4.4.1\lib\net9.0\MSTest.TestFramework.dll</HintPath>
+      </Reference>
     </ItemGroup>
 </Project>
