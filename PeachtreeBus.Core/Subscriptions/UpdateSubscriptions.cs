@@ -26,23 +26,18 @@ public class UpdateSubscriptionsTracker(
 public interface IUpdateSubscriptionsTask : IBaseTask;
 
 public class UpdateSubscriptionsTask(
-    IBusDataAccess dataAccess,
-    IBusConfiguration configuration,
-    ISystemClock clock)
+    ISubscriptionManager manager)
     : IUpdateSubscriptionsTask
 {
     private bool _taskComplete;
     public async Task<bool> RunOne(CancellationToken cancellationToken = default)
     {
-        var config = configuration.SubscriptionConfiguration;
-        if (_taskComplete || config is null) return false;
-        var until = clock.UtcNow.Add(config.Lifespan);
-        foreach (var subscription in config.Subscriptions)
+        if (_taskComplete || manager.CurrentSubscriptions.Count == 0)
+            return false;
+        
+        foreach (var subscription in manager.CurrentSubscriptions)
         {
-            await dataAccess.Subscribe(
-                subscription.SubscriberId,
-                subscription.Topic,
-                until);
+            await manager.Refresh(subscription);
         }
         _taskComplete = true;
         return true;

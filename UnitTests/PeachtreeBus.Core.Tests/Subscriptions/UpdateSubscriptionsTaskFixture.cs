@@ -1,7 +1,6 @@
-﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+﻿using System.Collections.Generic;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
-using PeachtreeBus.Core.Tests.Fakes;
-using PeachtreeBus.Data;
 using PeachtreeBus.Subscriptions;
 using System.Threading.Tasks;
 
@@ -11,45 +10,39 @@ namespace PeachtreeBus.Core.Tests.Subscriptions;
 public class UpdateSubscriptionsTaskFixture
 {
     private UpdateSubscriptionsTask _task = null!;
-    private readonly Mock<IBusDataAccess> _dataAccess = new();
-    private readonly Mock<IBusConfiguration> _busConfiguration = new();
-    private readonly FakeClock _clock = new();
+    private readonly Mock<ISubscriptionManager> _manager = new();
 
     [TestInitialize]
     public void Initialize()
     {
-        _dataAccess.Reset();
-        _busConfiguration.Reset();
-        _clock.Reset();
+        _manager.Reset();
 
-        _task = new(
-            _dataAccess.Object,
-            _busConfiguration.Object,
-            _clock);
+        _task = new(_manager.Object);
     }
 
     [TestMethod]
     public async Task Given_NoConfiguration_When_DoWork_Then_False()
     {
-        _busConfiguration.Given_NoQueueConfiguration();
+        _manager.SetupGet(x => x.CurrentSubscriptions).Returns([]);
         Assert.IsFalse(await _task.RunOne());
     }
 
     [TestMethod]
     public async Task Given_Configuration_When_DoWork_Then_Subscribes_And_WorkDone()
     {
-        var config = _busConfiguration.Given_SubscriptionConfiguration();
-
-        var expectedUntil = _clock.UtcNow
-            .Add(config.Lifespan);
+        List<Subscription> subs =
+        [
+            new (SubscriberId.New(), new("Topic1")),
+            new (SubscriberId.New(), new("Topic2")),
+        ];
+        _manager.SetupGet(x => x.CurrentSubscriptions)
+            .Returns(subs);
 
         Assert.IsTrue(await _task.RunOne());
-        Assert.IsTrue(config.Subscriptions.Count > 0);
-        foreach (var sub in config.Subscriptions)
+        foreach (var sub in subs)
         {
-            _dataAccess.Verify(d => d.Subscribe(sub.SubscriberId, sub.Topic, expectedUntil), Times.Once);
+            _manager.Verify(x => x.Refresh(sub), Times.Once);
         }
-        Assert.AreEqual(_dataAccess.Invocations.Count, config.Subscriptions.Count);
 
         // once it is complete, a second run returns false
         Assert.IsFalse(await _task.RunOne());
