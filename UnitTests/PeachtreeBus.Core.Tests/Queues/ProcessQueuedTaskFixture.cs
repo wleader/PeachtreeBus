@@ -1,7 +1,6 @@
 ﻿using Microsoft.Extensions.Logging;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
-using PeachtreeBus.Core.Tests.Fakes;
 using PeachtreeBus.Core.Tests.Telemetry;
 using PeachtreeBus.Data;
 using PeachtreeBus.Queues;
@@ -23,7 +22,7 @@ public class ProcessQueuedTaskFixture
     private readonly Mock<IMeters> _meters = new();
     private readonly Mock<IBusDataAccess> _dataAccess = new();
     private readonly Mock<IQueuePipelineInvoker> _invoker = new();
-    private readonly FakeClock _clock = new();
+    private readonly MockSystemClock _clock = new();
 
     private QueueContext? _context;
 
@@ -107,7 +106,7 @@ public class ProcessQueuedTaskFixture
 
         _task = new(
             _busConfiguration.Object,
-            _clock,
+            _clock.Object,
             _log.Object,
             _reader.Object,
             _meters.Object,

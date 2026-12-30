@@ -11,7 +11,7 @@ public class CleanSubscribedCompletedTrackerFixture
 {
     protected override CleanSubscribedCompletedTracker CreateTracker()
     {
-        return new(_clock, _busConfiguration.Object);
+        return new(_clock.Object, _busConfiguration.Object);
     }
 
     protected override void Given_Configuration() =>

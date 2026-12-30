@@ -4,6 +4,7 @@ using Moq;
 using PeachtreeBus.Core.Tests.Fakes;
 using PeachtreeBus.Data;
 using PeachtreeBus.Subscriptions;
+using PeachtreeBus.Testing;
 using System.Threading.Tasks;
 
 namespace PeachtreeBus.Core.Tests.Subscriptions;
@@ -12,10 +13,10 @@ namespace PeachtreeBus.Core.Tests.Subscriptions;
 [TestClass]
 public class CleanSubscribedCompletedTaskFixture
 {
-    private CleanSubscribedCompletedTask _task = default!;
+    private CleanSubscribedCompletedTask _task = null!;
     private readonly Mock<IBusConfiguration> _busConfiguration = new();
     private readonly Mock<IBusDataAccess> _dataAccess = new();
-    private readonly FakeClock _clock = new();
+    private readonly MockSystemClock _clock = new();
 
     [TestInitialize]
     public void Initialize()
@@ -27,7 +28,7 @@ public class CleanSubscribedCompletedTaskFixture
         _task = new(
             _busConfiguration.Object,
             _dataAccess.Object,
-            _clock);
+            _clock.Object);
     }
 
     [TestMethod]
@@ -64,7 +65,7 @@ public class CleanSubscribedCompletedTaskFixture
             It.IsAny<UtcDateTime>(), It.IsAny<int>()))
             .ReturnsAsync(() => rowsCleaned);
         Assert.AreEqual(expectedResult, await _task.RunOne(CancellationToken.None));
-        var expectedOlderThan = _clock.UtcNow.Subtract(c!.CleanCompleteAge);
+        var expectedOlderThan = _clock.UtcNow.Subtract(c.CleanCompleteAge);
         var expectedMaxRows = c.CleanMaxRows;
         _dataAccess.Verify(d => d.CleanSubscribedCompleted(expectedOlderThan, expectedMaxRows), Times.Once);
     }

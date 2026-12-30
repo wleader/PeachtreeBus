@@ -20,7 +20,7 @@ public class ProcessSubscribedTaskFixture
     private readonly Mock<IMeters> _meters = new();
     private readonly Mock<ISubscribedPipelineInvoker> _invoker = new();
     private readonly Mock<ISubscribedReader> _reader = new();
-    private readonly FakeClock _clock = new();
+    private readonly MockSystemClock _clock = new();
 
     private SubscribedContext? _context;
 
@@ -62,7 +62,7 @@ public class ProcessSubscribedTaskFixture
 
         _task = new(
             FakeLog.Create<ProcessSubscribedTask>(),
-            _clock,
+            _clock.Object,
             _reader.Object,
             _meters.Object,
             _dataAccess.Object,

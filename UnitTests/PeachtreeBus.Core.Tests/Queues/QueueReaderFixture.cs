@@ -2,7 +2,6 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using PeachtreeBus.ClassNames;
-using PeachtreeBus.Core.Tests.Fakes;
 using PeachtreeBus.Core.Tests.Sagas;
 using PeachtreeBus.Data;
 using PeachtreeBus.Errors;
@@ -10,6 +9,7 @@ using PeachtreeBus.Queues;
 using PeachtreeBus.Sagas;
 using PeachtreeBus.Serialization;
 using PeachtreeBus.Telemetry;
+using PeachtreeBus.Testing;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
@@ -27,7 +27,7 @@ public class QueueReaderFixture
     private readonly Mock<ISerializer> _serializer = new();
     private readonly Mock<IQueueFailures> _failures = new();
     private readonly Mock<IQueueRetryStrategy> _retryStrategy = new();
-    private readonly FakeClock _clock = new();
+    private readonly MockSystemClock _clock = new();
     private readonly ClassNameService _classNameService = new();
 
     private QueueContext _context = null!;
@@ -79,7 +79,7 @@ public class QueueReaderFixture
             _log.Object,
             _meters.Object,
             _serializer.Object,
-            _clock,
+            _clock.Object,
             _failures.Object,
             _retryStrategy.Object,
             _classNameService);

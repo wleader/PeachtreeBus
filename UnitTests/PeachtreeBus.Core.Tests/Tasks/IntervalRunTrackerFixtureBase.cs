@@ -2,6 +2,7 @@
 using Moq;
 using PeachtreeBus.Core.Tests.Fakes;
 using PeachtreeBus.Tasks;
+using PeachtreeBus.Testing;
 using System;
 
 namespace PeachtreeBus.Core.Tests.Tasks;
@@ -9,9 +10,9 @@ namespace PeachtreeBus.Core.Tests.Tasks;
 public abstract class IntervalRunTrackerFixtureBase<TTracker>
     where TTracker : IntervalRunTracker
 {
-    protected TTracker _tracker = default!;
-    protected FakeClock _clock = new();
-    protected Mock<IBusConfiguration> _busConfiguration = new();
+    private TTracker _tracker = null!;
+    protected readonly MockSystemClock _clock = new();
+    protected readonly Mock<IBusConfiguration> _busConfiguration = new();
 
     [TestInitialize]
     public void Initialize()
@@ -44,7 +45,7 @@ public abstract class IntervalRunTrackerFixtureBase<TTracker>
     {
         Given_Configuration();
         _tracker.Start();
-        _clock.Returns(DateTime.MaxValue);
+        _clock.UtcNow = DateTime.MaxValue;
         Assert.IsFalse(_tracker.ShouldStart);
     }
 
@@ -64,7 +65,7 @@ public abstract class IntervalRunTrackerFixtureBase<TTracker>
         Given_Configuration();
         _tracker.Start();
         _tracker.WorkDone();
-        _clock.Returns(_tracker.NextDue.AddMilliseconds(1));
+        _clock.UtcNow = _tracker.NextDue.AddMilliseconds(1);
         Assert.IsTrue(_tracker.ShouldStart);
     }
 
@@ -91,7 +92,7 @@ public abstract class IntervalRunTrackerFixtureBase<TTracker>
         Given_NoConfiguration();
         _tracker.Start();
         _tracker.WorkDone();
-        _clock.Returns(DateTime.MaxValue);
+        _clock.UtcNow = DateTime.MaxValue;
         Assert.IsFalse(_tracker.ShouldStart);
     }
 }
