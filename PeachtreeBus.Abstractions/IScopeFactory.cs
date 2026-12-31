@@ -18,7 +18,7 @@ public interface IScopeFactory
 public interface IServiceProviderAccessor : IDisposable
 {
     /// <summary>
-    /// An IServiceProvier for the current scope.
+    /// An IServiceProvider for the current scope.
     /// </summary>
     IServiceProvider ServiceProvider { get; }
 

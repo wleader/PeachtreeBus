@@ -15,7 +15,7 @@ public class SubscribedData : QueueData
     public virtual SubscriberId SubscriberId { get; set; }
 
     /// <summary>
-    /// The time at which the message is considered abandonded
+    /// The time at which the message is considered abandoned
     /// and may be deleted.
     /// </summary>
     public required UtcDateTime ValidUntil { get; set; }

@@ -1,9 +1,7 @@
 ﻿using PeachtreeBus.Data;
-using System;
 
 namespace PeachtreeBus.Sagas
 {
-
     /// <summary>
     /// Represents a row in the saga data table.
     /// </summary>
@@ -15,26 +13,26 @@ namespace PeachtreeBus.Sagas
         public virtual Identity Id { get; set; }
 
         /// <summary>
-        /// A Uniuque ID. Maybe redundant, but good for logging.
+        /// A Unique ID. Maybe redundant, but good for logging.
         /// </summary>
-        public required virtual UniqueIdentity SagaId { get; set; }
+        public virtual required UniqueIdentity SagaId { get; init; }
 
         /// <summary>
         /// What instance of the Saga class is the data related to.
         /// </summary>
-        public required virtual SagaKey Key { get; set; }
+        public virtual required SagaKey Key { get; init; }
 
         /// <summary>
         /// The serialized Saga Data.
         /// </summary>
-        public required virtual SerializedData Data { get; set; }
+        public virtual required SerializedData Data { get; set; }
 
         /// <summary>
-        /// Supplimentary information about the saga.
+        /// Supplementary information about the saga.
         /// </summary>
-        public required virtual SagaMetaData MetaData { get; set; }
+        public virtual required SagaMetaData MetaData { get; set; }
 
-        public required virtual bool Blocked { get; set; }
+        public virtual required bool Blocked { get; set; }
     }
 
     public readonly record struct SagaMetaData(

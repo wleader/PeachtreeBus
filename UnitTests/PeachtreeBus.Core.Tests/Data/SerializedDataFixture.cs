@@ -14,7 +14,7 @@ public class SerializedDataFixture
     }
 
     [TestMethod]
-    public void Given_Unintialized_When_ToString_Then_Exception()
+    public void Given_Uninitialized_When_ToString_Then_Exception()
     {
         Assert.ThrowsExactly<SerializedDataException>(() =>
             _ = ((SerializedData)default).ToString());

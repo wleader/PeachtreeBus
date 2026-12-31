@@ -13,25 +13,25 @@ public class QueueData
     public virtual Identity Id { get; set; }
 
     /// <summary>
-    /// A Uniuque ID. Maybe redundant, but good for logging.
+    /// A Unique ID. Maybe redundant, but good for logging.
     /// </summary>
-    public required virtual UniqueIdentity MessageId { get; set; }
+    public virtual required UniqueIdentity MessageId { get; set; }
 
     /// <summary>
     /// Used to prioritize which messages are processed first.
-    /// Higher numbers are are processed before lower numbers.
+    /// Higher numbers are processed before lower numbers.
     /// </summary>
-    public required virtual int Priority { get; set; }
+    public virtual required int Priority { get; set; }
 
     /// <summary>
     /// Set to a time in the future to delay processing of the message.
     /// </summary>
-    public required virtual UtcDateTime NotBefore { get; set; }
+    public virtual required UtcDateTime NotBefore { get; set; }
 
     /// <summary>
     /// When the message was enqueued.
     /// </summary>
-    public required virtual UtcDateTime Enqueued { get; set; }
+    public virtual required UtcDateTime Enqueued { get; set; }
 
     /// <summary>
     /// When the message was successfully processed.
@@ -51,10 +51,10 @@ public class QueueData
     /// <summary>
     /// Serialized Message Headers
     /// </summary>
-    public required virtual Headers Headers { get; set; }
+    public virtual required Headers Headers { get; set; }
 
     /// <summary>
     /// Serialized Message Body
     /// </summary>
-    public required virtual SerializedData Body { get; set; } = default;
+    public virtual required SerializedData Body { get; set; }
 }

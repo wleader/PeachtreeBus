@@ -26,10 +26,7 @@ namespace PeachtreeBus.Example.Sagas
         , IHandleSagaStartMessage<SampleSagaStart>
         , IHandleQueueMessage<SampleDistributedTaskResponse>
     {
-        private readonly ILogger _log = log;
-        private readonly IExampleDataAccess _dataAccess = dataAccess;
-        private readonly IQueueWriter _queueWriter = queueWriter;
-
+        // ReSharper disable once InconsistentNaming
         private static readonly SagaName _sagaName = new("SampleSaga");
 
         /// <summary>
@@ -57,18 +54,18 @@ namespace PeachtreeBus.Example.Sagas
         /// <returns></returns>
         public async Task Handle(IQueueContext context, SampleDistributedTaskResponse message)
         {
-            _log.DistributedTaskComplete(message.Operation, message.A, message.B, message.Result);
+            log.DistributedTaskComplete(message.Operation, message.A, message.B, message.Result);
 
             // update our saga data, keeping track of how much work is remaining.
             Data.PendingTasks--;
-            _log.PendingTasksRemaining(Data.PendingTasks);
+            log.PendingTasksRemaining(Data.PendingTasks);
 
             if (Data.PendingTasks == 0)
             {
                 // all tasks are complete, so we can inform the application
                 // that this saga has finished.
-                _log.CompletingSaga(message.AppId);
-                await _queueWriter.WriteMessage(context.SourceQueue,
+                log.CompletingSaga(message.AppId);
+                await queueWriter.WriteMessage(context.SourceQueue,
                     new SampleSagaComplete { AppId = message.AppId },
                     newConversation: true);
                 SagaComplete = true;
@@ -76,8 +73,8 @@ namespace PeachtreeBus.Example.Sagas
             else
             {
                 // there is more work to do, so dispatch another distributed task.
-                _log.DistributingMoreWork(message.AppId);
-                await _queueWriter.WriteMessage(context.SourceQueue,
+                log.DistributingMoreWork(message.AppId);
+                await queueWriter.WriteMessage(context.SourceQueue,
                     new SampleDistributedTaskRequest
                     {
                         AppId = message.AppId,
@@ -89,7 +86,7 @@ namespace PeachtreeBus.Example.Sagas
             }
 
             // demonstrate interaction with our application database.
-            await _dataAccess.Audit($"Pending Tasks {Data.PendingTasks}");
+            await dataAccess.Audit($"Pending Tasks {Data.PendingTasks}");
         }
 
         /// <summary>
@@ -100,14 +97,14 @@ namespace PeachtreeBus.Example.Sagas
         /// <returns></returns>
         public async Task Handle(IQueueContext context, SampleSagaStart message)
         {
-            _log.StartingTasks(message.AppId);
+            log.StartingTasks(message.AppId);
 
-            // record in our saga data how many distributed tasks that need to be compelted before
+            // record in our saga data how many distributed tasks that need to be completed before
             // the saga is regarded as complete.
             Data.PendingTasks = 10;
 
             // send a distributed task out to be worked.
-            await _queueWriter.WriteMessage(context.SourceQueue,
+            await queueWriter.WriteMessage(context.SourceQueue,
                 new SampleDistributedTaskRequest
                 {
                     AppId = message.AppId,
@@ -117,7 +114,7 @@ namespace PeachtreeBus.Example.Sagas
                 });
 
             // interact with our application specific database.
-            await _dataAccess.Audit("Saga Started.");
+            await dataAccess.Audit("Saga Started.");
         }
     }
 }

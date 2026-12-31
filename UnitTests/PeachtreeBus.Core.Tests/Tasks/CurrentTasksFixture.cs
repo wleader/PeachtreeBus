@@ -51,7 +51,7 @@ public class CurrentTasksFixture
     [TestMethod]
     public async Task Given_MultipleTasks_Then_WhenAllDoesNotCompleteUntilAllAreComplete()
     {
-        // have multple tasks in the list. 
+        // have multiple tasks in the list.
         var source = new TaskCompletionSource();
         _tasks.Add(source.Task);
         var source2 = new TaskCompletionSource();

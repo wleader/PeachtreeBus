@@ -15,7 +15,7 @@ namespace PeachtreeBus.Example.Data
         public Task Audit(string message)
         {
             // This is in Microsoft SQL dialect
-            const string statement = "INSERT INTO[ExampleApp].[AuditLog] ([Occured],[Message]) VALUES(SYSUTCDATETIME(),@Message)";
+            const string statement = "INSERT INTO[ExampleApp].[AuditLog] ([Occurred],[Message]) VALUES(SYSUTCDATETIME(),@Message)";
             var p = new DynamicParameters();
             p.Add("@Message", message);
             return database.DbConnection.ExecuteAsync(statement, p, database.DbTransaction);

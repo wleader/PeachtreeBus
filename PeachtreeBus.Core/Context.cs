@@ -32,36 +32,36 @@ public abstract class IncomingContext<TQueueData>
     /// <summary>
     /// The Model of the message as was stored the database.
     /// </summary>
-    public required TQueueData Data { get; set; } = default!;
+    public required TQueueData Data { get; init; }
 
     /// <summary>
     /// The internal headers used by the messaging library.
     /// </summary>
-    public Headers Headers => Data.Headers!;
+    public Headers Headers => Data.Headers;
 
     /// <summary>
     /// The priority value of the message being handled.
     /// </summary>
-    public int MessagePriority { get => Data.Priority; }
+    public int MessagePriority => Data.Priority;
 
     /// <summary>
-    /// The time the mesasage was sent.
+    /// The time the message was sent.
     /// </summary>
-    public UtcDateTime EnqueuedTime { get => Data.Enqueued; }
+    public UtcDateTime EnqueuedTime => Data.Enqueued;
 
     /// <inheritdoc/>
-    public UtcDateTime NotBefore { get => Data.NotBefore; }
+    public UtcDateTime NotBefore => Data.NotBefore;
 
     /// <summary>
-    /// A Unique Id for the message.
+    /// A Unique ID for the message.
     /// </summary>
-    public UniqueIdentity MessageId { get => Data.MessageId; }
+    public UniqueIdentity MessageId => Data.MessageId;
 
     /// <inheritdoc/>
-    public override ClassName MessageClass { get => Headers.MessageClass; }
+    public override ClassName MessageClass => Headers.MessageClass;
 
     /// <inheritdoc/>
-    public IReadOnlyUserHeaders UserHeaders { get => Headers.UserHeaders; }
+    public IReadOnlyUserHeaders UserHeaders => Headers.UserHeaders;
 }
 
 /// <inheritdoc/>
@@ -73,7 +73,7 @@ public abstract class OutgoingContext<TQueueData>
     /// <summary>
     /// The internal data for the message.
     /// </summary>
-    public required TQueueData Data { get; set; } = default!;
+    public required TQueueData Data { get; init; }
 
     /// <inheritdoc/>
     public UtcDateTime NotBefore { get => Data.NotBefore; set => Data.NotBefore = value; }
@@ -85,10 +85,10 @@ public abstract class OutgoingContext<TQueueData>
     public bool StartNewConversation { get; set; }
 
     /// <inheritdoc/>
-    public UserHeaders UserHeaders { get => Data.Headers!.UserHeaders; }
+    public UserHeaders UserHeaders => Data.Headers.UserHeaders;
 
     /// <inheritdoc/>
-    public override ClassName MessageClass => Data.Headers!.MessageClass;
+    public override ClassName MessageClass => Data.Headers.MessageClass;
 }
 
 

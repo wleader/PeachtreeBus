@@ -3,7 +3,7 @@
 namespace PeachtreeBus.Queues;
 
 /// <summary>
-/// Holds information about the mesage currently being processed.
+/// Holds information about the message currently being processed.
 /// Exposes information about the context that the application code
 /// may want to use.
 /// </summary>
@@ -12,10 +12,10 @@ public class QueueContext : IncomingContext<QueueData>, IQueueContext
     /// <summary>
     /// Which Queue the message was read from.
     /// </summary>
-    public QueueName SourceQueue { get; set; } = default!;
+    public QueueName SourceQueue { get; init; }
 
     /// <summary>
-    /// The Saga instance Key for the messge.
+    /// The Saga instance Key for the message.
     /// (Null when the message is not part of a saga.
     /// </summary>
     public SagaKey SagaKey { get; set; }
@@ -34,5 +34,5 @@ public class QueueContext : IncomingContext<QueueData>, IQueueContext
     /// <summary>
     /// Improves readability
     /// </summary>
-    public bool SagaBlocked { get => SagaData?.Blocked ?? false; }
+    public bool SagaBlocked => SagaData?.Blocked ?? false;
 }

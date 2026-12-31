@@ -15,7 +15,7 @@ namespace PeachtreeBus.Example.Data
         public Task Audit(string message)
         {
             // This is in PostgreSQL dialect
-            const string statement = "INSERT INTO example_app.audit_log (occured, message) VALUES(NOW(),@Message)";
+            const string statement = "INSERT INTO example_app.audit_log (occurred, message) VALUES(NOW(),@Message)";
             var p = new DynamicParameters();
             p.Add("@Message", message);
             return database.DbConnection.ExecuteAsync(statement, p, database.DbTransaction);

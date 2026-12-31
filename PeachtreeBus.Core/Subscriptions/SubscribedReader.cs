@@ -90,7 +90,7 @@ namespace PeachtreeBus.Subscriptions
         public async Task<SubscribedContext?> GetNext(CancellationToken cancellationToken = default)
         {
             // get a message.
-            // if it retuned null there is no message to process currently.
+            // if it returned null there is no message to process currently.
             var subscriptionMessage = await dataAccess.GetPendingSubscribed(subscriptionData.CurrentSubscriberIds);
             if (subscriptionMessage == null) return null;
 

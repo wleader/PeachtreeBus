@@ -23,6 +23,6 @@ public static class AbstractionsTestData
         { "Key2", "Value2" }
     };
 
-    public static readonly SubscriberId UnintializedSubscriberId = (SubscriberId)RuntimeHelpers.GetUninitializedObject(typeof(SubscriberId));
+    public static readonly SubscriberId UninitializedSubscriberId = (SubscriberId)RuntimeHelpers.GetUninitializedObject(typeof(SubscriberId));
 
 }

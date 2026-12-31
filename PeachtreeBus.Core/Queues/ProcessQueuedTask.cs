@@ -50,7 +50,7 @@ public class ProcessQueuedTask(
         {
             meters.StartMessage();
 
-            // creat a save point. If anything goes wrong we can roll back to here,
+            // create a save point. If anything goes wrong we can roll back to here,
             // increment the retry count and try again later.
             dataAccess.CreateSavepoint(SavepointName);
 

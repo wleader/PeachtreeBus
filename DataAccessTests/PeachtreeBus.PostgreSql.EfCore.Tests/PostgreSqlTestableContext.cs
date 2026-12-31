@@ -24,7 +24,7 @@ public class PostgreSqlTestableContext(
             // Since this is just small test code, that dependency can be avoided by
             // manually specifying column names.
             auditLog.Property(a => a.Id).HasColumnName("id");
-            auditLog.Property(a => a.Occured).HasColumnName("occured");
+            auditLog.Property(a => a.Occurred).HasColumnName("occurred");
             auditLog.Property(a => a.Message).HasColumnName("message");
         });
     }

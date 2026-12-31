@@ -4,7 +4,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 namespace PeachtreeBus.Testing.Tests;
 
 [TestClass]
-public class UnintializedObjectsFixture
+public class UninitializedObjectsFixture
 {
     [TestMethod]
     public void When_Create_Then_NotNull()

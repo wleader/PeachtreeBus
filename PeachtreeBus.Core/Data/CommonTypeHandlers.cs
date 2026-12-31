@@ -1,5 +1,4 @@
-﻿using Dapper;
-using PeachtreeBus.Sagas;
+﻿using PeachtreeBus.Sagas;
 using PeachtreeBus.Serialization;
 using PeachtreeBus.Subscriptions;
 using System;
@@ -93,8 +92,6 @@ public class SerializedHandler<T>(
     ISerializer serializer)
     : PeachtreeBusTypeHandler<T>
 {
-    private readonly ISerializer _serializer = serializer;
-
     public override T Parse(object value)
     {
         // because the SQL code doesn't know
@@ -104,12 +101,12 @@ public class SerializedHandler<T>(
         var strValue = (string)value;
         return string.IsNullOrEmpty(strValue)
             ? default!
-            : _serializer.Deserialize<T>(new(strValue));
+            : serializer.Deserialize<T>(new(strValue));
     }
 
     public override void SetValue(IDbDataParameter parameter, T? value)
     {
         parameter.DbType = DbType.String;
-        parameter.Value = _serializer.Serialize(value).Value;
+        parameter.Value = serializer.Serialize(value).Value;
     }
 }

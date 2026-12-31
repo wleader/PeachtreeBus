@@ -16,18 +16,18 @@ public abstract class RunnerFixtureBase<TRunner, TTask>
     where TRunner : Runner<TTask>
     where TTask : class, IBaseTask
 {
-    protected TRunner _testSubject = default!;
-    protected Mock<IBusDataAccess> _dataAccess = new();
-    protected Mock<ILogger<TRunner>> _log = new();
-    protected Mock<TTask> _task = new();
+    private TRunner _testSubject = null!;
+    protected readonly Mock<IBusDataAccess> _dataAccess = new();
+    protected readonly Mock<ILogger<TRunner>> _log = new();
+    protected readonly Mock<TTask> _task = new();
 
-    protected CancellationTokenSource _cts = new();
+    private CancellationTokenSource _cts = new();
 
     protected abstract TRunner CreateRunner();
 
     private readonly Queue<Func<Task<bool>>> _tasks = new();
-    private bool _dataConnected = false;
-    private bool _transactionStarted = false;
+    private bool _dataConnected;
+    private bool _transactionStarted;
 
     [TestInitialize]
     public void Initialize()
@@ -76,20 +76,20 @@ public abstract class RunnerFixtureBase<TRunner, TTask>
         _testSubject = CreateRunner();
     }
 
-    protected async Task CancelToken()
+    private async Task CancelToken()
     {
-        _cts.Cancel();
+        await _cts.CancelAsync();
         await Task.Delay(5);
     }
 
-    protected Task When_Run()
+    private Task When_Run()
     {
         _cts = new();
         var t = Task.Run(() => _testSubject.RunRepeatedly(_cts.Token));
         return t;
     }
 
-    protected async Task Then_TaskIsComplete(Task t)
+    private async Task Then_TaskIsComplete(Task t)
     {
         await t;
         Assert.IsTrue(t.IsCompleted);
@@ -126,15 +126,15 @@ public abstract class RunnerFixtureBase<TRunner, TTask>
     [TestMethod]
     [DataRow(1)]
     [DataRow(2)]
-    public async Task Given_WillRunNTimes_When_Run_Then_TransactionAreUsed(int runcount)
+    public async Task Given_WillRunNTimes_When_Run_Then_TransactionAreUsed(int runCount)
     {
-        Given_Tasks(() => RunNTimes(runcount));
+        Given_Tasks(() => RunNTimes(runCount));
         await When_Run();
-        // + 1 beacause it will begin a third time, but rollback 
-        _dataAccess.Verify(d => d.Reconnect(), Times.Exactly(runcount + 1));
-        _dataAccess.Verify(d => d.BeginTransaction(), Times.Exactly(runcount + 1));
-        _task.Verify(t => t.RunOne(_cts.Token), Times.Exactly(runcount + 1));
-        _dataAccess.Verify(d => d.CommitTransaction(), Times.Exactly(runcount));
+        // + 1 because it will begin a third time, but rollback
+        _dataAccess.Verify(d => d.Reconnect(), Times.Exactly(runCount + 1));
+        _dataAccess.Verify(d => d.BeginTransaction(), Times.Exactly(runCount + 1));
+        _task.Verify(t => t.RunOne(_cts.Token), Times.Exactly(runCount + 1));
+        _dataAccess.Verify(d => d.CommitTransaction(), Times.Exactly(runCount));
         _dataAccess.Verify(d => d.RollbackTransaction(), Times.Once);
     }
 

@@ -37,7 +37,7 @@ public class FakeServiceProviderAccessor
     /// </summary>
     /// <param name="provider">
     /// If not null, the FakeServiceProvider will be used to provide the IServiceProvider.
-    /// If null, then the FakeServiceProviderAccessor will be in the uninitialzed state, which
+    /// If null, then the FakeServiceProviderAccessor will be in the uninitialized state, which
     /// is useful for testing code that expects an uninitialized accessor.
     /// </param>
     public FakeServiceProviderAccessor(FakeServiceProvider? provider = null)
@@ -49,14 +49,14 @@ public class FakeServiceProviderAccessor
     /// <summary>
     /// Resets the Fake to its state after it was constructed.
     /// </summary>
-    /// <param name="existingProvder">
+    /// <param name="existingProvider">
     /// if provided, this IServiceProvider will be returned by the mocked IServiceProviderAccessor.
     /// </param>
-    /// <exception cref="FakeServiceProviderAcccessorException"></exception>
-    public void Reset(IServiceProvider? existingProvder = null)
+    /// <exception cref="FakeServiceProviderAccessorException"></exception>
+    public void Reset(IServiceProvider? existingProvider = null)
     {
         FakeProvider?.Reset();
-        _existing = existingProvder;
+        _existing = existingProvider;
 
         Mock.Reset();
 
@@ -66,7 +66,7 @@ public class FakeServiceProviderAccessor
         Mock.SetupGet(x => x.ServiceProvider)
             .Returns(() => _existing
                 ?? FakeProvider?.Object
-                ?? throw new FakeServiceProviderAcccessorException("Attempt to get ServiceProvider before it is initialized."));
+                ?? throw new FakeServiceProviderAccessorException("Attempt to get ServiceProvider before it is initialized."));
 
         Mock.SetupGet(x => x.IsConfigured)
             .Returns(() => (_existing ?? FakeProvider?.Object) is not null);
@@ -117,4 +117,4 @@ public static class FakeServiceProviderAccessorExtensions
         accessor.RequireProvider().SetupThrow<TInterface, TException>();
 }
 
-public class FakeServiceProviderAcccessorException(string? message) : Exception(message);
+public class FakeServiceProviderAccessorException(string? message) : Exception(message);

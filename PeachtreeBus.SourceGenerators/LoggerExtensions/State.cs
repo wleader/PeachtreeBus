@@ -19,11 +19,11 @@ public interface IState
 
 public class State : IState
 {
-    public int AssemblyId { get; private set; } = 0;
-    public int NamespaceId { get; private set; } = 0;
-    public int ClassId { get; private set; } = 0;
-    public int EventId { get; private set; } = 0;
-    public bool ExcludeFromCodeCoverage { get; private set; } = false;
+    public int AssemblyId { get; private set; }
+    public int NamespaceId { get; private set; }
+    public int ClassId { get; private set; }
+    public int EventId { get; private set; }
+    public bool ExcludeFromCodeCoverage { get; private set; }
     public string NamespaceUnderscored { get; private set; } = string.Empty;
     public string EventFullName { get; private set; } = string.Empty;
     public string CombinedId { get; private set; } = string.Empty;
@@ -61,10 +61,10 @@ public class State : IState
         // this generates a unique event ID. This allows for
         // 999 assemblies in the solution.
         // 99 namespaces per assembly.
-        // 99 classes per namesapce
+        // 99 classes per namespace
         // 99 events per class.
         // honestly, if this is a problem for someone, they should probably split up their code.
-        CombinedId = string.Format("{0}{1:00}{2:00}{3:00}", AssemblyId, NamespaceId, ClassId, EventId);
+        CombinedId = $"{AssemblyId:000}{NamespaceId:00}{ClassId:00}{EventId:00}";
     }
 
     private int GetIdValue(int value, string name, int min, int max)

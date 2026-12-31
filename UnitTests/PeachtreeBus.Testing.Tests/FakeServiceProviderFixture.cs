@@ -7,7 +7,7 @@ namespace PeachtreeBus.Testing.Tests;
 [TestClass]
 public class FakeServiceProviderFixture
 {
-    private FakeServiceProvider _provider = default!;
+    private FakeServiceProvider _provider = null!;
 
     [TestInitialize]
     public void Initialize()
@@ -76,13 +76,13 @@ public class FakeServiceProviderFixture
     [TestMethod]
     public void Given_NotRegistered_When_GetRegistered_Then_Throws()
     {
-        Assert.ThrowsExactly<FakeServiceProvderException>(() => _provider.GetRegistered<IServiceProviderAccessor>());
+        Assert.ThrowsExactly<FakeServiceProviderException>(() => _provider.GetRegistered<IServiceProviderAccessor>());
     }
 
     [TestMethod]
     public void Given_NotRegistered_When_GetMock_Then_Throws()
     {
-        Assert.ThrowsExactly<FakeServiceProvderException>(() => _provider.GetMock<IServiceProviderAccessor>());
+        Assert.ThrowsExactly<FakeServiceProviderException>(() => _provider.GetMock<IServiceProviderAccessor>());
     }
 
     [TestMethod]
@@ -90,14 +90,14 @@ public class FakeServiceProviderFixture
     {
         var mock = new Mock<IServiceProviderAccessor>();
         _provider.Add(mock.Object);
-        Assert.ThrowsExactly<FakeServiceProvderException>(() => _provider.GetMock<IServiceProviderAccessor>());
+        Assert.ThrowsExactly<FakeServiceProviderException>(() => _provider.GetMock<IServiceProviderAccessor>());
     }
 
     [TestMethod]
     public void Given_FuncAdded_When_GetMock_Then_Throws()
     {
         _provider.Add((Func<IServiceProviderAccessor>)null!);
-        Assert.ThrowsExactly<FakeServiceProvderException>(() => _provider.GetMock<IServiceProviderAccessor>());
+        Assert.ThrowsExactly<FakeServiceProviderException>(() => _provider.GetMock<IServiceProviderAccessor>());
     }
 
     [TestMethod]
@@ -126,7 +126,7 @@ public class FakeServiceProviderFixture
     {
         _provider.AddMock<IServiceProviderAccessor>();
         Assert.ThrowsExactly<MockException>(() =>
-            _provider.VerifyGetService<IServiceProviderAccessor>(1));
+            _provider.VerifyGetService<IServiceProviderAccessor>());
     }
 
     [TestMethod]
@@ -141,7 +141,7 @@ public class FakeServiceProviderFixture
     public void Given_SetupThrow_When_GetRegistered_Then_Throws()
     {
         _provider.SetupThrow<IServiceProviderAccessor, TestException>();
-        Assert.ThrowsExactly<FakeServiceProvderException>(() =>
+        Assert.ThrowsExactly<FakeServiceProviderException>(() =>
             _provider.GetRegistered<IServiceProviderAccessor>());
     }
 
@@ -149,7 +149,7 @@ public class FakeServiceProviderFixture
     public void Given_SetupThrow_When_GetMock_Then_Throws()
     {
         _provider.SetupThrow<IServiceProviderAccessor, TestException>();
-        Assert.ThrowsExactly<FakeServiceProvderException>(() =>
+        Assert.ThrowsExactly<FakeServiceProviderException>(() =>
             _provider.GetMock<IServiceProviderAccessor>());
     }
 }

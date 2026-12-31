@@ -59,7 +59,7 @@ public abstract class PostgreSqlSharedDatabaseDbContext : DbContext
 
         // Makes EF use the existing SQL connection instead of creating its own.
         // contextOwnsConnection: false tells the context to not dispose the connection
-        // whe it disposes.
+        // when it disposes.
         optionsBuilder.UseNpgsql(SharedDatabase.DbConnection, false);
     }
 }

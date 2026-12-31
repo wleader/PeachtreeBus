@@ -11,7 +11,7 @@ public readonly record struct SagaKey
     private readonly string _value;
 
     public string Value => _value
-        ?? throw new SagaKeyException("SagaKey is not intialized");
+        ?? throw new SagaKeyException("SagaKey is not initialized");
 
     public SagaKey(string value)
     {

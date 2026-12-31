@@ -63,7 +63,7 @@ public abstract class BaseDbContextFixture<TContext>
         _sharedDatabase.BeginTransaction();
         using (var context = CreateContext(_sharedDatabase))
         {
-            context.AuditLogs.Add(new() { Occured = DateTime.UtcNow, Message = "TestMessage" });
+            context.AuditLogs.Add(new() { Occurred = DateTime.UtcNow, Message = "TestMessage" });
             context.SaveChanges();
             _sharedDatabase.RollbackTransaction();
         }
@@ -81,7 +81,7 @@ public abstract class BaseDbContextFixture<TContext>
         using (var context = CreateContext(_sharedDatabase))
         {
             _sharedDatabase.BeginTransaction();
-            context.AuditLogs.Add(new() { Occured = DateTime.UtcNow, Message = "TestMessage" });
+            context.AuditLogs.Add(new() { Occurred = DateTime.UtcNow, Message = "TestMessage" });
             context.SaveChanges();
             _sharedDatabase.RollbackTransaction();
         }

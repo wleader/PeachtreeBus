@@ -12,13 +12,13 @@ namespace PeachtreeBus.Queues
 {
     /// <summary>
     /// A Pipeline step that passed the message off to all the registered handlers.
-    /// Intended to be the final link in the pipline chain.
+    /// Intended to be the final link in the pipeline chain.
     /// </summary>
     public interface IQueuePipelineFinalStep : IPipelineFinalStep<IQueueContext>;
 
     /// <summary>
     /// A Pipeline step that passed the message off to all the registered handlers.
-    /// Intended to be the final link in the pipline chain.
+    /// Intended to be the final link in the pipeline chain.
     /// </summary>
     public class QueuePipelineFinalStep(
         IServiceProviderAccessor accessor,
@@ -118,7 +118,7 @@ namespace PeachtreeBus.Queues
                 message: "IHandleQueueMessage<> must have a Handle method.");
 
             // Invoke and await the method.
-            // should it have a seperate try-catch around this and treat it differently?
+            // should it have a separate try-catch around this and treat it differently?
             // that would allow us to tell the difference between a problem in a handler, or if the problem was in the bus code.
             // does that mater for the retry?
             _log.InvokeHandler(context.MessageId, context.MessageClass, queueContext.CurrentHandler);
@@ -132,7 +132,7 @@ namespace PeachtreeBus.Queues
             if (handlerIsSaga)
             {
                 await _queueReader.SaveSaga(handler, queueContext);
-                _log.SagaSaved(queueContext.CurrentHandler, context.SagaKey!);
+                _log.SagaSaved(queueContext.CurrentHandler, context.SagaKey);
             }
         }
     }

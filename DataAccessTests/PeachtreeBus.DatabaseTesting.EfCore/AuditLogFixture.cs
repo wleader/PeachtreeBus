@@ -14,10 +14,10 @@ public class AuditLogFixture
         {
             Id = 10,
             Message = "Hello World.",
-            Occured = now,
+            Occurred = now,
         };
         Assert.AreEqual(10, a.Id);
         Assert.AreEqual("Hello World.", a.Message);
-        Assert.AreEqual(now, a.Occured);
+        Assert.AreEqual(now, a.Occurred);
     }
 }

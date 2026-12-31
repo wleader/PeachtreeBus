@@ -1,5 +1,4 @@
 ﻿using PeachtreeBus.ClassNames;
-using System;
 
 namespace PeachtreeBus;
 
@@ -23,7 +22,7 @@ public class Headers
     /// </summary>
     public UserHeaders UserHeaders { get; set; } = [];
 
-    public Diagnostics Diagnostics { get; set; } = new();
+    public Diagnostics Diagnostics { get; set; }
 }
 
 public readonly record struct Diagnostics(

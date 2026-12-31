@@ -4,7 +4,7 @@ using System.Data;
 namespace PeachtreeBus.Data;
 
 /// <summary>
-/// Converts UtcDataTime for Postgres where we are using the column type timestamptz, which is always in UTC.
+/// Converts UtcDateTime for Postgres where we are using the column type timestamptz, which is always in UTC.
 /// </summary>
 public class PostgreSqlUtcDateTimeHandler : PeachtreeBusTypeHandler<UtcDateTime>
 {

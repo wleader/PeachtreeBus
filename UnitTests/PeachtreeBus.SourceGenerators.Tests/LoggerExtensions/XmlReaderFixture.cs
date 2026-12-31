@@ -8,7 +8,7 @@ public class XmlReaderFixture
 {
     private const string BasicXml =
         """
-        <Assembly xmlns="http://tempuri.org/LogMessages.xsd" assemblyId="1" exludeFromCodeCoverage="false">
+        <Assembly xmlns="http://tempuri.org/LogMessages.xsd" assemblyId="1" excludeFromCodeCoverage="false">
             <Usings>
                 <Using>PeachtreeBus.Data</Using>
             </Usings>
