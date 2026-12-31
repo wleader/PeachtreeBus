@@ -64,7 +64,7 @@ public class State : IState
         // 99 classes per namespace
         // 99 events per class.
         // honestly, if this is a problem for someone, they should probably split up their code.
-        CombinedId = $"{AssemblyId:000}{NamespaceId:00}{ClassId:00}{EventId:00}";
+        CombinedId = $"{AssemblyId}{NamespaceId:00}{ClassId:00}{EventId:00}";
     }
 
     private int GetIdValue(int value, string name, int min, int max)
