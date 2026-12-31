@@ -12,7 +12,7 @@ public class FakeServiceProvider
 {
     // Represents a 'registration' with the IServiceProvider.
     [ExcludeFromCodeCoverage(Justification = "Generated Code")]
-    private readonly record struct Registration(Func<object> GetFunction, object? Mock, Action? Callback, Action? Throws);
+    private readonly record struct Registration(Func<object>? GetFunction, object? Mock, Action? Callback, Action? Throws);
 
     // what has been 'registered' with the IServiceProvider.
     private readonly Dictionary<Type, Registration> _registry = [];
@@ -98,7 +98,7 @@ public class FakeServiceProvider
     /// <returns>The instance of the registered service.</returns>
     /// <exception cref="FakeServiceProviderException">Thrown if no service of type T was registered.</exception>
     public T GetRegistered<T>() where T : class =>
-        TryGetService(typeof(T))?.GetFunction.Invoke() as T
+        TryGetService(typeof(T))?.GetFunction?.Invoke() as T
             ?? throw new FakeServiceProviderException($"A mock for type {typeof(T)} has not been added.");
 
     /// <summary>
