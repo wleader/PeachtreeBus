@@ -34,9 +34,9 @@ public abstract class BaseDapperTypesHandler(
             SqlMapper.AddTypeHandler(new UniqueIdentityHandler());
             SqlMapper.AddTypeHandler(new SubscriberIdHandler());
             SqlMapper.AddTypeHandler(new TopicHandler());
-            SqlMapper.AddTypeHandler(new SerializedHandler<Headers>(serializer));
+            SqlMapper.AddTypeHandler(new HeadersHandler(serializer));
             SqlMapper.AddTypeHandler(new SerializedHandler<SagaMetaData>(serializer));
-            
+
             AddDbSpecificTypeHandlers();
             
             Dapper.SqlMapper.PurgeQueryCache();

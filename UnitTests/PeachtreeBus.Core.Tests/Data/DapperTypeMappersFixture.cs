@@ -59,7 +59,7 @@ public abstract class DapperTypeMappersFixture<TTypesHandler> where TTypesHandle
         Then_TypeHandlerRegistered<UniqueIdentity, UniqueIdentityHandler>();
         Then_TypeHandlerRegistered<SubscriberId, SubscriberIdHandler>();
         Then_TypeHandlerRegistered<Topic, TopicHandler>();
-        Then_TypeHandlerRegistered<Headers, SerializedHandler<Headers>>();
+        Then_TypeHandlerRegistered<Headers, HeadersHandler>();
         Then_TypeHandlerRegistered<SagaMetaData, SerializedHandler<SagaMetaData>>();
     }
 

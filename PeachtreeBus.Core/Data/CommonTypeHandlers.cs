@@ -88,6 +88,37 @@ public class TopicHandler : PeachtreeBusTypeHandler<Topic>
     }
 }
 
+public class HeadersHandler(
+    ISerializer serializer)
+    : PeachtreeBusTypeHandler<Headers>
+{
+    public override Headers Parse(object value)
+    {
+        var strValue = (string)value;
+        if (string.IsNullOrEmpty(strValue))
+            return new() { WasDeserialized = false };
+
+        try
+        {
+            return serializer.Deserialize<Headers>(new(strValue));
+        }
+        catch (Exception ex)
+        {
+            return new()
+            {
+                WasDeserialized = false,
+                DeserializationException = ex,
+            };
+        }
+    }
+
+    public override void SetValue(IDbDataParameter parameter, Headers? value)
+    {
+        parameter.DbType = DbType.String;
+        parameter.Value = serializer.Serialize(value).Value;
+    }
+}
+
 public class SerializedHandler<T>(
     ISerializer serializer)
     : PeachtreeBusTypeHandler<T>
