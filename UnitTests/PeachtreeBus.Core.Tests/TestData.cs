@@ -14,7 +14,7 @@ namespace PeachtreeBus.Core.Tests;
 public static class TestData
 {
     public static readonly UniqueIdentity DefaultMessageId = new(Guid.Parse("36dcb8bb-8717-4307-927d-4947ee1ea1ad"));
-    public static readonly SubscriberId DefaultSubscriberId = new(Guid.Parse("e8291248-c4fb-4b7e-ab7d-86df2bcea319"));
+    public static readonly SubscriberId DefaultSubscriberId = new("default-subscriber");
     public static readonly SerializedData DefaultHeaders = new("{}");
     public static readonly SerializedData DefaultBody = new("{}");
     public static readonly SerializedData DefaultSagaData = new("{}");

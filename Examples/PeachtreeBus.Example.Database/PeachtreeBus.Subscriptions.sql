@@ -1,7 +1,7 @@
 ﻿CREATE TABLE [PeachtreeBus].[Subscriptions]
 (
 	[Id] BIGINT NOT NULL IDENTITY,
-	[SubscriberId] UNIQUEIDENTIFIER NOT NULL,
+	[SubscriberId] NVARCHAR(64) NOT NULL,
 	[Topic] NVARCHAR(128) NOT NULL,
 	[ValidUntil] DATETIME2 NOT NULL,
 	CONSTRAINT PK_Subscriptions_Id PRIMARY KEY ([Id]),

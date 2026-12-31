@@ -66,13 +66,13 @@ public class SubscriberIdHandler : PeachtreeBusTypeHandler<SubscriberId>
 {
     public override SubscriberId Parse(object value)
     {
-        var guid = (Guid)value;
-        return guid == Guid.Empty ? SubscriberId.Invalid : new(guid);
+        var subscriberId = (string)value;
+        return string.IsNullOrEmpty(subscriberId) ? SubscriberId.Invalid : new(subscriberId);
     }
 
     public override void SetValue(IDbDataParameter parameter, SubscriberId value)
     {
-        parameter.DbType = DbType.Guid;
+        parameter.DbType = DbType.String;
         parameter.Value = value.RequireValid().Value;
     }
 }

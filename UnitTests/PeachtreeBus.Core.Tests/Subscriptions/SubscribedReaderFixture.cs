@@ -33,7 +33,7 @@ namespace PeachtreeBus.Core.Tests.Subscriptions
         private readonly ClassNameService _classNameService = new();
         private readonly MockSubscriptionData _subscriptionData = new();
 
-        private static readonly SubscriberId SubscriberId = new(Guid.Parse("5d7ece7e-b9eb-4b97-91fa-af6bfe50394a"));
+        private static readonly SubscriberId SubscriberId = new("reader-subscriber");
 
         private SubscribedData _nextMessage = null!;
         private Headers _nextMessageHeaders = null!;

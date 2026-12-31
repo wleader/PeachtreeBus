@@ -82,7 +82,7 @@ CREATE TABLE peachtreebus.saganame_sagadata
 CREATE TABLE peachtreebus.subscriptions
 (
     id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY NOT NULL,
-    subscriber_id uuid NOT NULL,
+    subscriber_id varchar(64) NOT NULL,
     topic varchar(128) NOT NULL,
     valid_until timestamptz NOT NULL
 );
@@ -98,7 +98,7 @@ CREATE INDEX idx_subscriptions_valid_until_topic
 CREATE TABLE peachtreebus.subscribed_pending
 (
     id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    subscriber_id uuid NOT NULL,
+    subscriber_id varchar(64) NOT NULL,
     topic VARCHAR(128) NOT NULL,
     valid_until timestamptz NOT NULL,
     message_id uuid NOT NULL,
@@ -124,7 +124,7 @@ CREATE INDEX idx_subscribed_pending_enqueued
 CREATE TABLE peachtreebus.subscribed_completed
 (
     id bigint PRIMARY KEY NOT NULL,
-    subscriber_id uuid NOT NULL,
+    subscriber_id varchar(64) NOT NULL,
     topic VARCHAR(128) NOT NULL,
     valid_until timestamptz NOT NULL,
     message_id uuid NOT NULL,
@@ -146,7 +146,7 @@ CREATE INDEX idx_subscribed_completed_enqueued
 CREATE TABLE peachtreebus.subscribed_failed
 (
     id bigint PRIMARY KEY NOT NULL,
-    subscriber_id uuid NOT NULL,
+    subscriber_id varchar(64) NOT NULL,
     topic VARCHAR(128) NOT NULL,
     valid_until timestamptz NOT NULL,
     message_id uuid NOT NULL,

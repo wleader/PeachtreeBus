@@ -4,7 +4,7 @@
 CREATE TABLE [PeachtreeBus].[Subscribed_Pending]
 (
     [Id] BIGINT CONSTRAINT PK_Subscribed_Pending_Id PRIMARY KEY NOT NULL IDENTITY,
-    [SubscriberId] UNIQUEIDENTIFIER NOT NULL,
+    [SubscriberId] NVARCHAR(64) NOT NULL,
     [Topic] NVARCHAR(128) NOT NULL,
     [ValidUntil] DATETIME2 NOT NULL,
     [MessageId] UNIQUEIDENTIFIER NOT NULL,

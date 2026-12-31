@@ -1,6 +1,5 @@
 ﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
 using PeachtreeBus.Subscriptions;
-using System;
 
 namespace PeachtreeBus.Abstractions.Tests.Subscriptions;
 
@@ -8,19 +7,28 @@ namespace PeachtreeBus.Abstractions.Tests.Subscriptions;
 public class SubscriberIdFixture
 {
     [TestMethod]
-    public void Given_Guid_When_New_Then_Value()
+    public void Given_String_When_New_Then_Value()
     {
-        var guid = Guid.NewGuid();
-        var actual = new SubscriberId(guid);
-        Assert.AreEqual(guid, actual.Value);
-        Assert.AreEqual(guid.ToString(), actual.ToString());
+        const string value = "subscriber";
+        var actual = new SubscriberId(value);
+        Assert.AreEqual(value, actual.Value);
+        Assert.AreEqual(value, actual.ToString());
     }
 
     [TestMethod]
-    public void Given_GuidEmpty_When_New_Then_Throws()
+    [DataRow(null)]
+    [DataRow("")]
+    public void Given_NullOrEmpty_When_New_Then_Throws(string value)
     {
         Assert.ThrowsExactly<SubscriberIdException>(() =>
-            new SubscriberId(Guid.Empty));
+            new SubscriberId(value));
+    }
+
+    [TestMethod]
+    public void Given_StringLongerThanMaxLength_When_New_Then_Throws()
+    {
+        Assert.ThrowsExactly<SubscriberIdException>(() =>
+            new SubscriberId(new string('x', SubscriberId.MaxLength + 1)));
     }
 
     [TestMethod]

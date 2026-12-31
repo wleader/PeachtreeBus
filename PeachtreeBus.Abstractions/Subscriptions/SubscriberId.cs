@@ -8,34 +8,41 @@ namespace PeachtreeBus.Subscriptions;
 [JsonConverter(typeof(SubscriberIdJsonConverter))]
 public readonly record struct SubscriberId
 {
-    public Guid Value { get; }
+    public const int MaxLength = 64;
 
-    public SubscriberId(Guid value) : this(value, true) { }
+    public string Value => field
+        ?? throw new SubscriberIdException("SubscriberId is not initialized.");
 
-    private SubscriberId(Guid value, bool validate)
+    public SubscriberId(string value) : this(value, true) { }
+
+    private SubscriberId(string? value, bool validate)
     {
         if (validate)
-            SubscriberIdException.ThrowIfInvalid(value);
-        Value = value;
+            SubscriberIdException.ThrowIfInvalid(value!);
+        Value = value!;
     }
 
-    public override string ToString() => Value.ToString();
+    public override string ToString() => Value;
 
-    public static SubscriberId New() => new(Guid.NewGuid());
+    public static SubscriberId New() => new(Guid.NewGuid().ToString("N"));
 
-    public static SubscriberId Invalid { get; } = new(Guid.Empty, false);
+    public static SubscriberId Invalid { get; } = new("", false);
 
     public class SubscriberIdJsonConverter()
-        : PeachtreeBusJsonConverter<SubscriberId, Guid>(v => new(v), v => v.Value);
+        : PeachtreeBusJsonConverter<SubscriberId, string>(v => new(v!), v => v.Value);
 }
 
 public class SubscriberIdException(string message) : PeachtreeBusException(message)
 {
-    public static void ThrowIfInvalid(Guid value)
+    public static void ThrowIfInvalid(string? value)
     {
-        if (value == Guid.Empty)
+        if (string.IsNullOrEmpty(value))
             throw new SubscriberIdException(
-                $"A SubscriberId cannot be {Guid.Empty}.");
+                "A SubscriberId cannot be null or empty.");
+
+        if (value.Length > SubscriberId.MaxLength)
+            throw new SubscriberIdException(
+                $"A SubscriberId has a max length of {SubscriberId.MaxLength} characters.");
     }
 }
 
