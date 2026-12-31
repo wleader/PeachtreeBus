@@ -11,9 +11,7 @@ namespace PeachtreeBus.ClassNames;
 [JsonConverter(typeof(ClassNameJsonConverter))]
 public readonly record struct ClassName
 {
-    private readonly string _value;
-
-    public string Value => _value
+    public string Value => field
         ?? throw new NotInitializedException(typeof(ClassName));
 
     public ClassName(string value) : this(value, false) { }
@@ -22,7 +20,7 @@ public readonly record struct ClassName
     {
         if (!skipNullCheck)
             ArgumentException.ThrowIfNullOrWhiteSpace(value);
-        _value = value!;
+        Value = value!;
     }
 
     public override string ToString() => Value;
