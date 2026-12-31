@@ -62,6 +62,9 @@ public abstract class IncomingContext<TQueueData>
 
     /// <inheritdoc/>
     public IReadOnlyUserHeaders UserHeaders => Headers.UserHeaders;
+
+    /// <inheritdoc/>
+    public bool Unprocessable { get; internal set; }
 }
 
 /// <inheritdoc/>

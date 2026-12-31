@@ -61,6 +61,11 @@ public interface IIncomingContext : IContext
     /// the user of the messaging library.
     /// </summary>
     IReadOnlyUserHeaders UserHeaders { get; }
+
+    /// <summary>
+    /// Indicates a condition has occured that makes the message unprocessable
+    /// </summary>
+    bool Unprocessable { get; }
 }
 
 /// <summary>
