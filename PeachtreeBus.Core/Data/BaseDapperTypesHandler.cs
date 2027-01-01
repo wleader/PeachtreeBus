@@ -34,8 +34,18 @@ public abstract class BaseDapperTypesHandler(
             SqlMapper.AddTypeHandler(new UniqueIdentityHandler());
             SqlMapper.AddTypeHandler(new SubscriberIdHandler());
             SqlMapper.AddTypeHandler(new TopicHandler());
-            SqlMapper.AddTypeHandler(new HeadersHandler(serializer));
-            SqlMapper.AddTypeHandler(new SerializedHandler<SagaMetaData>(serializer));
+            
+            // There are two for each.
+            // ConvertableHandler is used for reading from the DB can can return
+            // Serializable<T> or DeserializationFailed<T>.
+            // ConvertableHandler refuses to write to the DB.
+            // SerializableHandler is used for writing to the DB and will only
+            // accept a Serializable<T>.
+            // SerializableHandler refuses to read from the DB.
+            SqlMapper.AddTypeHandler(new ConvertableHandler<Headers>(serializer));
+            SqlMapper.AddTypeHandler(new SerializableHandler<Headers>(serializer));
+            SqlMapper.AddTypeHandler(new ConvertableHandler<SagaMetaData>(serializer));
+            SqlMapper.AddTypeHandler(new SerializableHandler<SagaMetaData>(serializer));
 
             AddDbSpecificTypeHandlers();
             

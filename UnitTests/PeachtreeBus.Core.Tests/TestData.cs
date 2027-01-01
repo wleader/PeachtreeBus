@@ -202,7 +202,7 @@ public static class TestData
             Destination = destination ?? DefaultQueueName,
             Data = new()
             {
-                Headers = new()
+                Headers = new Headers
                 {
                     MessageClass = userMessage.GetType().GetClassName(),
                     UserHeaders = [],
@@ -227,7 +227,7 @@ public static class TestData
             Message = userMessage,
             Data = new()
             {
-                Headers = new()
+                Headers = new Headers
                 {
                     MessageClass = userMessage.GetType().GetClassName(),
                 },

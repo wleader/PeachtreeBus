@@ -30,6 +30,6 @@ public class SagaDataFixture
         Assert.AreEqual(sagaId, d.SagaId);
         Assert.AreEqual(key, d.Key);
         Assert.AreEqual(data, d.Data);
-        Assert.AreEqual(metaData, d.MetaData);
+        Assert.AreEqual(metaData, d.MetaData.Value);
     }
 }

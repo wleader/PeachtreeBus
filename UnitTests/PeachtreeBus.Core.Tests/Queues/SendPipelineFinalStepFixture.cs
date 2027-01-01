@@ -81,7 +81,7 @@ public class SendPipelineFinalStepFixture
     {
         await step.Invoke(context, null!);
         Assert.AreEqual(new("PeachtreeBus.Abstractions.Tests.TestClasses.TestQueuedMessage, PeachtreeBus.Abstractions.Tests"),
-            AddedMessage?.Headers?.MessageClass);
+            AddedMessage?.Headers.Value.MessageClass);
     }
 
     /// <summary>
@@ -168,7 +168,7 @@ public class SendPipelineFinalStepFixture
     public async Task When_Invoke_UserHeadersAreSet()
     {
         await step.Invoke(context, null!);
-        Assert.AreSame(context.UserHeaders, AddedMessage?.Headers?.UserHeaders);
+        Assert.AreSame(context.UserHeaders, AddedMessage?.Headers.Value.UserHeaders);
     }
 
     /// <summary>
@@ -253,8 +253,8 @@ public class SendPipelineFinalStepFixture
     [TestMethod]
     public async Task Given_UserHeaders_When_Publish_Then_UserHeadersAreUsed()
     {
-        context.Data.Headers.UserHeaders = TestData.DefaultUserHeaders;
+        context.Data.Headers.Value.UserHeaders = TestData.DefaultUserHeaders;
         await step.Invoke(context, null!);
-        Assert.AreSame(context.UserHeaders, AddedMessage?.Headers?.UserHeaders);
+        Assert.AreSame(context.UserHeaders, AddedMessage?.Headers.Value.UserHeaders);
     }
 }

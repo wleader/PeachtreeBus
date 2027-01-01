@@ -50,7 +50,7 @@ public class SendPipelineFinalStep(
     public override async Task Invoke(ISendContext context, Func<ISendContext, Task>? next)
     {
         var message = context.Message;
-        ArgumentNullException.ThrowIfNull(message, nameof(message));
+        ArgumentNullException.ThrowIfNull(message);
         var type = message.GetType();
         TypeIsNotIQueueMessageException.ThrowIfMissingInterface(type);
 
@@ -59,7 +59,7 @@ public class SendPipelineFinalStep(
         var sendContext = (SendContext)context;
 
         var data = sendContext.Data;
-        data.Headers.Diagnostics = new(
+        data.Headers.Value.Diagnostics = new(
                 Activity.Current?.Id,
                 sendContext.StartNewConversation);
         data.Enqueued = _clock.UtcNow;

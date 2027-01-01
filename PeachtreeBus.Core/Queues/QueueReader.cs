@@ -23,7 +23,7 @@ namespace PeachtreeBus.Queues
         /// <param name="queueName"></param>
         /// <param name="cancellationToken"></param>
         /// <returns></returns>
-        Task<QueueContext?> GetNext(QueueName queueName, CancellationToken cancellationToken = default);
+        Task<Result<QueueContext>> GetNext(QueueName queueName, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Marks a message as successfully processed.
@@ -47,6 +47,14 @@ namespace PeachtreeBus.Queues
         /// <param name="exception"></param>
         Task Fail(QueueContext context, Exception exception);
 
+        /// <summary>
+        /// Fails the message without retries.
+        /// Used when a condition is detected that prevents the message from ever processing.
+        /// </summary>
+        /// <param name="result"></param>
+        /// <returns></returns>
+        Task FailImmediately(UnusableResult<QueueContext> result);
+        
         /// <summary>
         /// Reads and deserialized saga data into the Message Context.
         /// and the saga itself.
@@ -82,49 +90,56 @@ namespace PeachtreeBus.Queues
         IClassNameService classNameService) : IQueueReader
     {
         /// <inheritdoc/>
-        public async Task<QueueContext?> GetNext(QueueName queueName, CancellationToken cancellationToken = default)
+        public async Task<Result<QueueContext>> GetNext(QueueName queueName, CancellationToken cancellationToken = default)
         {
             // get a message.
             // if it returned null there is no message to process currently.
-            var queueMessage = await dataAccess.GetPendingQueued(queueName);
-            if (queueMessage == null) return null;
+            var message = await dataAccess.GetPendingQueued(queueName);
+            if (message == null) return new NoResult<QueueContext>();
 
-            var result = new QueueContext()
+            var context = new QueueContext()
             {
-                Data = queueMessage,
+                Data = message,
                 SourceQueue = queueName,
                 Message = null!,
                 CancellationToken = cancellationToken
             };
 
-            if (result.Headers is null)
+            if (message.Headers.IsFailure)
             {
-                log.HeaderNotDeserializable(queueMessage.MessageId, queueName);
-                // this might not work, The body might deserialize but there won't be an
-                // IHandleMessages<System.Object> so it won't get handled. This really just gives
-                // us a chance to get farther and log more about the bad message.
-                // this message would probably have to be removed from the database by hand?
-                result.Data.Headers = new() { MessageClass = ClassName.Default };
+                if (message.Headers.Failure is ExceptionFailure efr)
+                {
+                    log.HeaderDeserializeException(message.MessageId, queueName, efr.Exception);
+                }
+                else
+                {
+                    log.HeaderNotDeserializable(message.MessageId, queueName);
+                }
+
+                return new UnusableResult<QueueContext>(
+                    new MessageFailure("Invalid Headers.", message.Headers.Failure),
+                    context);
             }
 
             // Deserialize the message.
-            var messageType = classNameService.GetTypeForClassName(result.MessageClass);
+            var messageType = classNameService.GetTypeForClassName(context.MessageClass);
             if (messageType is null)
             {
-                log.MessageClassNotRecognized(result.MessageClass, queueMessage.MessageId, queueName);
-                return result;
+                log.MessageClassNotRecognized(context.MessageClass, message.MessageId, queueName);
+                return new UnusableResult<QueueContext>("MessageClass not Recognized.", context);
             }
 
             try
             {
-                result.Message = serializer.Deserialize(queueMessage.Body, messageType);
+                context.Message = serializer.Deserialize(message.Body, messageType);
             }
             catch (Exception ex)
             {
-                log.BodyNotDeserializable(queueMessage.MessageId, queueName, ex);
+                log.BodyNotDeserializable(message.MessageId, queueName, ex);
+                return new UnusableResult<QueueContext>(ex, context);
             }
-
-            return result;
+            
+            return context;
         }
 
         /// <inheritdoc/>
@@ -159,6 +174,29 @@ namespace PeachtreeBus.Queues
                 await dataAccess.FailMessage(context.Data, context.SourceQueue);
                 await failures.Failed(context, context.Message, exception);
             }
+        }
+
+        public async Task FailImmediately(UnusableResult<QueueContext> result)
+        {
+            var queueName = result.Value.SourceQueue;
+            var data = result.Value.Data;
+            log.MessageFailed(data.MessageId, queueName);
+            
+            // create headers that can be serialized if needed.
+            var headers = data.Headers.IsSuccess ? data.Headers.Value : new();
+            // update the exception details,
+            var exception = new UnprocessableQueueMessageException(
+                data.MessageId,
+                queueName,
+                result.Failure.Message,
+                result.Failure.GetException());
+            headers.ExceptionDetails = exception.ToString();
+            // update the data row.
+            data.Headers = headers;
+            data.Failed = clock.UtcNow;
+            meters.FailMessage();
+            await dataAccess.FailMessage(data, queueName);
+            await failures.Failed(result.Value, result.Value.Message, exception);
         }
 
         /// <inheritdoc/>
@@ -272,7 +310,7 @@ namespace PeachtreeBus.Queues
                     SagaId = UniqueIdentity.New(),
                     Key = context.SagaKey,
                     Data = serializedData,
-                    MetaData = new(clock.UtcNow, clock.UtcNow),
+                    MetaData = new SagaMetaData(clock.UtcNow, clock.UtcNow),
                     Blocked = false,
                 };
 
@@ -284,7 +322,7 @@ namespace PeachtreeBus.Queues
             {
                 // update the existing row.
                 context.SagaData.Data = serializedData;
-                context.SagaData.MetaData = context.SagaData.MetaData with { LastMessageTime = clock.UtcNow };
+                context.SagaData.MetaData = context.SagaData.MetaData.Value with { LastMessageTime = clock.UtcNow };
                 await dataAccess.UpdateSagaData(context.SagaData, sagaName);
             }
         }

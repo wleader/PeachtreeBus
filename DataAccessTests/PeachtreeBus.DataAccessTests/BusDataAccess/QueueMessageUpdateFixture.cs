@@ -33,7 +33,7 @@ public abstract class QueueMessageUpdateFixture : BusDataAccessFixtureBase
         toUpdate.MessageId = UniqueIdentity.New(); // this should never persist a change.
         toUpdate.Enqueued = toUpdate.Enqueued.AddMinutes(-1); // this should never change.
         toUpdate.Body = new("Changed Body"); // should never change.
-        toUpdate.Headers = new() { MessageClass = ClassName.Default };
+        toUpdate.Headers = new Headers { MessageClass = ClassName.Default };
         toUpdate.NotBefore = toUpdate.NotBefore.AddMinutes(1);
         toUpdate.Completed = DateTime.UtcNow;
         toUpdate.Failed = DateTime.UtcNow;
@@ -59,7 +59,7 @@ public abstract class QueueMessageUpdateFixture : BusDataAccessFixtureBase
         DataAssert.AreEqual(changedOriginal.Enqueued, actualChanged.Enqueued);
         Assert.AreEqual(changedOriginal.Body, actualChanged.Body);
         // compare the changeable fields.
-        DataAssert.AreEqual(toUpdate.Headers, actualChanged.Headers);
+        DataAssert.AreEqual(toUpdate.Headers.Value, actualChanged.Headers.Value);
         DataAssert.AreEqual(toUpdate.NotBefore, actualChanged.NotBefore);
         Assert.AreEqual(toUpdate.Retries, actualChanged.Retries);
 

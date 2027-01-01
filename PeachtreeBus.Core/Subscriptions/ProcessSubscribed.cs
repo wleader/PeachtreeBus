@@ -27,12 +27,19 @@ public class ProcessSubscribedTask(
         var started = clock.UtcNow;
 
         // get a message.
-        var context = await reader.GetNext(cancellationToken);
+        var result = await reader.GetNext(cancellationToken);
 
         // there are no messages, so we are done. Return false so the transaction will roll back,  will sleep for a while.
-        if (context == null)
+        if (result is NoResult<SubscribedContext>)
             return false;
 
+        if (result is UnusableResult<SubscribedContext> unusableResult)
+        {
+            await reader.FailImmediately(unusableResult);
+            return true;
+        }
+
+        var context = result.Value;
         using var activity = new ReceiveActivity(context, started);
 
         // we found a message to process.
@@ -71,6 +78,7 @@ public class ProcessSubscribedTask(
         {
             meters.FinishMessage();
         }
+
         return true;
     }
 }
@@ -82,7 +90,7 @@ public class ProcessSubscribedRunner(
     ILogger<ProcessSubscribedRunner> log,
     IProcessSubscribedTask task)
     : Runner<IProcessSubscribedTask>(dataAccess, log, task)
-    , IProcessSubscribedRunner;
+        , IProcessSubscribedRunner;
 
 public interface IProcessSubscribedStarter : IStarter;
 
@@ -95,7 +103,8 @@ public class ProcessSubscribedStarter(
     IProcessSubscribedEstimator estimator,
     IBusDataAccess dataAccess)
     : Starter<IProcessSubscribedRunner>(log, scopeFactory, tasks, tracker, counter, estimator, dataAccess)
-    , IProcessSubscribedStarter;
+        , IProcessSubscribedStarter;
+
 public interface IProcessSubscribedEstimator : IEstimator;
 
 public class ProcessSubscribedEstimator(

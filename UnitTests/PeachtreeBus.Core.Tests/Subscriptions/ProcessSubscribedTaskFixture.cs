@@ -22,7 +22,7 @@ public class ProcessSubscribedTaskFixture
     private readonly Mock<ISubscribedReader> _reader = new();
     private readonly MockSystemClock _clock = new();
 
-    private SubscribedContext? _context;
+    private SubscribedContext _context = null!;
 
     private bool _savepointCreated;
     private bool _pipelineInvoked;
@@ -80,8 +80,19 @@ public class ProcessSubscribedTaskFixture
     public async Task Given_NoPendingMessages_When_DoWork_Then_ReturnFalse()
     {
         _reader.Setup(r => r.GetNext())
-            .ReturnsAsync((SubscribedContext)null!);
+            .ReturnsAsync(new NoResult<SubscribedContext>());
         Assert.IsFalse(await _task.RunOne());
+    }
+
+    [TestMethod]
+    public async Task Given_UnusableMessage_When_DoWork_Then_FailImmediately_And_ReturnFalse()
+    {
+        var unusable = new UnusableResult<SubscribedContext>("unusable", _context);
+        _reader.Setup(r => r.GetNext())
+            .ReturnsAsync(unusable);
+        Assert.IsTrue(await _task.RunOne());
+        _reader.Verify(r => r.FailImmediately(unusable), Times.Once);
+        _dataAccess.VerifyNoOtherCalls();
     }
 
     [TestMethod]
@@ -98,7 +109,7 @@ public class ProcessSubscribedTaskFixture
         using var listener = new TestActivityListener(ActivitySources.Messaging);
         Assert.IsTrue(await _task.RunOne());
         var activity = listener.ExpectOneCompleteActivity();
-        ReceiveActivityFixture.AssertActivity(activity, _context!, _clock.UtcNow);
+        ReceiveActivityFixture.AssertActivity(activity, _context, _clock.UtcNow);
     }
 
     [TestMethod]
@@ -107,24 +118,24 @@ public class ProcessSubscribedTaskFixture
         Assert.IsTrue(await _task.RunOne());
         _reader.Verify(r => r.GetNext(), Times.Once);
         _dataAccess.Verify(d => d.CreateSavepoint("BeforeSubscriptionHandler"), Times.Once);
-        _invoker.Verify(d => d.Invoke(_context!), Times.Once);
-        _reader.Verify(r => r.Complete(_context!), Times.Once);
+        _invoker.Verify(d => d.Invoke(_context), Times.Once);
+        _reader.Verify(r => r.Complete(_context), Times.Once);
     }
 
     [TestMethod]
     public async Task Given_PipelineThrows_When_DoWork_Then_RollsBackToSavepoint_And_ActivityHasException_And_MessageFails()
     {
         var ex = new TestException();
-        _invoker.Setup(i => i.Invoke(_context!))
+        _invoker.Setup(i => i.Invoke(_context))
             .ThrowsAsync(ex);
         using var listener = new TestActivityListener(ActivitySources.Messaging);
 
         Assert.IsTrue(await _task.RunOne());
         _reader.Verify(r => r.GetNext(), Times.Once);
         _dataAccess.Verify(d => d.CreateSavepoint("BeforeSubscriptionHandler"), Times.Once);
-        _invoker.Verify(d => d.Invoke(_context!), Times.Once);
+        _invoker.Verify(d => d.Invoke(_context), Times.Once);
         _dataAccess.Verify(d => d.RollbackToSavepoint("BeforeSubscriptionHandler"), Times.Once);
-        _reader.Verify(r => r.Fail(_context!, ex), Times.Once);
+        _reader.Verify(r => r.Fail(_context, ex), Times.Once);
 
         var activity = listener.ExpectOneCompleteActivity();
         activity.AssertException(ex);
@@ -134,7 +145,7 @@ public class ProcessSubscribedTaskFixture
     public async Task Given_PipelineThrows_And_RollbackThrows_When_DoWork_Then_ThrowsAggregateException()
     {
         var ex = new TestException();
-        _invoker.Setup(i => i.Invoke(_context!))
+        _invoker.Setup(i => i.Invoke(_context))
             .Callback(() => _pipelineInvoked = true)
             .ThrowsAsync(ex);
 

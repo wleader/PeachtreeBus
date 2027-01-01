@@ -24,7 +24,7 @@ public class ProcessQueuedTaskFixture
     private readonly Mock<IQueuePipelineInvoker> _invoker = new();
     private readonly MockSystemClock _clock = new();
 
-    private QueueContext? _context;
+    private QueueContext _context = null!;
 
     private bool _savepointCreated;
     private bool _pipelineInvoked;
@@ -46,7 +46,9 @@ public class ProcessQueuedTaskFixture
 
         _context = TestData.CreateQueueContext();
 
-        _reader.Setup(r => r.GetNext(TestData.DefaultQueueName))
+        _reader.Setup(r => r.GetNext(
+                TestData.DefaultQueueName,
+                It.IsAny<CancellationToken>()))
             .ReturnsAsync(() => _context);
 
         _busConfiguration.SetupGet(c => c.QueueConfiguration)
@@ -118,13 +120,24 @@ public class ProcessQueuedTaskFixture
     public async Task Given_NoPendingMessages_When_DoWork_Then_False()
     {
         _reader.Setup(r => r.GetNext(TestData.DefaultQueueName))
-            .ReturnsAsync((QueueContext?)null);
+            .ReturnsAsync(new NoResult<QueueContext>());
         Assert.IsFalse(await _task.RunOne());
         _dataAccess.VerifyNoOtherCalls();
-        _invoker.Verify(i => i.Invoke(_context!), Times.Never);
-        _reader.Verify(r => r.Complete(_context!), Times.Never);
+        _invoker.Verify(i => i.Invoke(_context), Times.Never);
+        _reader.Verify(r => r.Complete(_context), Times.Never);
         _meters.Verify(m => m.FinishMessage(), Times.Never);
         _meters.Verify(m => m.StartMessage(), Times.Never);
+    }
+
+    [TestMethod]
+    public async Task Given_UnusableResult__When_DoWork_Then_FailImmediately_And_ReturnTrue()
+    {
+        var unusable = new UnusableResult<QueueContext>("fail", _context);
+        _reader.Setup(r => r.GetNext(TestData.DefaultQueueName))
+            .ReturnsAsync(unusable);
+        Assert.IsTrue(await _task.RunOne());
+        _reader.Verify(x => x.FailImmediately(unusable),Times.Once);
+        _dataAccess.VerifyNoOtherCalls();
     }
 
     [TestMethod]
@@ -134,8 +147,8 @@ public class ProcessQueuedTaskFixture
         _reader.Verify(r => r.GetNext(TestData.DefaultQueueName), Times.Once());
         _dataAccess.Verify(d => d.CreateSavepoint("BeforeMessageHandler"), Times.Once);
         _dataAccess.VerifyNoOtherCalls();
-        _invoker.Verify(i => i.Invoke(_context!), Times.Once());
-        _reader.Verify(r => r.Complete(_context!), Times.Once());
+        _invoker.Verify(i => i.Invoke(_context), Times.Once());
+        _reader.Verify(r => r.Complete(_context), Times.Once());
         _meters.Verify(m => m.FinishMessage(), Times.Once());
         _meters.Verify(m => m.StartMessage(), Times.Once());
     }
@@ -144,7 +157,7 @@ public class ProcessQueuedTaskFixture
     public async Task Given_PipelineThrows_When_DoWork_Then_RollbackToSavePoint_And_FailMessage()
     {
         var ex = new TestException();
-        _invoker.Setup(i => i.Invoke(_context!))
+        _invoker.Setup(i => i.Invoke(_context))
             .Callback(() => _pipelineInvoked = true)
             .ThrowsAsync(ex);
 
@@ -152,9 +165,9 @@ public class ProcessQueuedTaskFixture
 
         _reader.Verify(r => r.GetNext(TestData.DefaultQueueName), Times.Once());
         _dataAccess.Verify(d => d.CreateSavepoint("BeforeMessageHandler"), Times.Once);
-        _invoker.Verify(i => i.Invoke(_context!), Times.Once);
+        _invoker.Verify(i => i.Invoke(_context), Times.Once);
         _dataAccess.Verify(d => d.RollbackToSavepoint("BeforeMessageHandler"), Times.Once);
-        _reader.Verify(r => r.Fail(_context!, ex), Times.Once);
+        _reader.Verify(r => r.Fail(_context, ex), Times.Once);
         _meters.Verify(m => m.FinishMessage(), Times.Once());
         _meters.Verify(m => m.StartMessage(), Times.Once());
         _dataAccess.VerifyNoOtherCalls();
@@ -164,7 +177,7 @@ public class ProcessQueuedTaskFixture
     public async Task Given_PipelineThrows_And_RollbackThrows_When_DoWork_Then_ThrowsAggregateException()
     {
         var ex = new TestException();
-        _invoker.Setup(i => i.Invoke(_context!))
+        _invoker.Setup(i => i.Invoke(_context))
             .Callback(() => _pipelineInvoked = true)
             .ThrowsAsync(ex);
 
@@ -181,7 +194,7 @@ public class ProcessQueuedTaskFixture
     public async Task Given_PipelineThrows_When_DoWork_Then_ActivityHasError()
     {
         var ex = new TestException();
-        _invoker.Setup(i => i.Invoke(_context!))
+        _invoker.Setup(i => i.Invoke(_context))
             .Callback(() => _pipelineInvoked = true)
             .ThrowsAsync(ex);
 
@@ -200,14 +213,15 @@ public class ProcessQueuedTaskFixture
         _ = await _task.RunOne();
 
         var activity = listener.ExpectOneCompleteActivity();
-        ReceiveActivityFixture.AssertActivity(activity, _context!, _clock.UtcNow);
+        ReceiveActivityFixture.AssertActivity(activity, _context, _clock.UtcNow);
     }
 
     [TestMethod]
     public async Task Given_NoMessage_When_DoWork_Then_Activity()
     {
         using var listener = new TestActivityListener(ActivitySources.Messaging);
-        _context = null;
+        _reader.Setup(x => x.GetNext(TestData.DefaultQueueName))
+            .ReturnsAsync(new NoResult<QueueContext>());
         _ = await _task.RunOne();
         listener.AssertNoActivity();
     }
@@ -215,7 +229,7 @@ public class ProcessQueuedTaskFixture
     [TestMethod]
     public async Task Given_SagaIsBlocked_When_DoWork_Then_MessageIsDelayed()
     {
-        _context!.SagaData = new()
+        _context.SagaData = new()
         {
             Blocked = true,
             Data = new("Data"),

@@ -6,6 +6,7 @@ using PeachtreeBus.Telemetry;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using PeachtreeBus.Exceptions;
 
 namespace PeachtreeBus.Subscriptions
 {
@@ -19,9 +20,10 @@ namespace PeachtreeBus.Subscriptions
         /// </summary>
         /// <param name="cancellationToken"></param>
         /// <returns></returns>
-        Task<SubscribedContext?> GetNext(CancellationToken cancellationToken = default);
+        Task<Result<SubscribedContext>> GetNext(CancellationToken cancellationToken = default);
         Task Complete(SubscribedContext subscriptionContext);
         Task Fail(SubscribedContext subscriptionContext, Exception ex);
+        Task FailImmediately(UnusableResult<SubscribedContext> result);
     }
 
     /// <summary>
@@ -81,34 +83,63 @@ namespace PeachtreeBus.Subscriptions
                 await failures.Failed(subscriptionContext, subscriptionContext.Message, exception);
             }
         }
+        
+        public async Task FailImmediately(UnusableResult<SubscribedContext> result)
+        {
+            var data = result.Value.Data;
+            log.MessageFailed(data.MessageId, data.SubscriberId);
+            
+            // create headers that can be serialized if needed.
+            var headers = data.Headers.IsSuccess ? data.Headers.Value : new();
+            // update the exception details,
+            var exception = new UnprocessableSubscribedMessageException(
+                data.MessageId,
+                data.SubscriberId,
+                result.Failure.Message,
+                result.Failure.GetException());
+            headers.ExceptionDetails = exception.ToString();
+            // update the data row.
+            data.Headers = headers;
+            data.Failed = clock.UtcNow;
+            meters.FailMessage();
+            await dataAccess.FailMessage(data);
+            await failures.Failed(result.Value, result.Value.Message, exception);
+        }
 
         /// <summary>
         /// Reads an eligible subscribed message.
         /// </summary>
         /// <param name="cancellationToken"></param>
         /// <returns></returns>
-        public async Task<SubscribedContext?> GetNext(CancellationToken cancellationToken = default)
+        public async Task<Result<SubscribedContext>> GetNext(CancellationToken cancellationToken = default)
         {
             // get a message.
             // if it returned null there is no message to process currently.
-            var subscriptionMessage = await dataAccess.GetPendingSubscribed(subscriptionData.CurrentSubscriberIds);
-            if (subscriptionMessage == null) return null;
+            var message
+                = await dataAccess.GetPendingSubscribed(subscriptionData.CurrentSubscriberIds);
+            if (message == null) return new NoResult<SubscribedContext>();
 
             var context = new SubscribedContext()
             {
-                Data = subscriptionMessage,
+                Data = message,
                 Message = null!,
                 CancellationToken = cancellationToken,
             };
 
-            if (context.Headers is null)
+            if (message.Headers.IsFailure)
             {
-                log.HeaderNotDeserializable(subscriptionMessage.MessageId, context.SubscriberId);
-                // this might not work, The body might deserialize but there won't be an
-                // IHandleMessages<System.Object> so it won't get handled. This really just gives
-                // us a chance to get farther and log more about the bad message.
-                // this message would probably have to be removed from the database by hand?
-                context.Data.Headers = new() { MessageClass = ClassName.Default };
+                if (message.Headers.Failure is ExceptionFailure efr)
+                {
+                    log.HeaderDeserializeException(message.MessageId, message.SubscriberId, efr.Exception);
+                }
+                else
+                {
+                    log.HeaderNotDeserializable(message.MessageId, message.SubscriberId);
+                }
+                
+                return new UnusableResult<SubscribedContext>(
+                    new MessageFailure("Invalid Headers", message.Headers.Failure),
+                    context);
             }
 
             // Deserialize the message.
@@ -119,17 +150,17 @@ namespace PeachtreeBus.Subscriptions
                     context.MessageClass,
                     context.MessageId,
                     context.SubscriberId);
-
-                return context;
+                return new UnusableResult<SubscribedContext>("Message Class Not Recognized", context);
             }
 
             try
             {
-                context.Message = serializer.Deserialize(subscriptionMessage.Body, messageType);
+                context.Message = serializer.Deserialize(message.Body, messageType);
             }
             catch (Exception ex)
             {
-                log.BodyNotDeserializable(subscriptionMessage.MessageId, context.SubscriberId, ex);
+                log.BodyNotDeserializable(message.MessageId, context.SubscriberId, ex);
+                return new UnusableResult<SubscribedContext>(ex, context);
             }
 
             return context;

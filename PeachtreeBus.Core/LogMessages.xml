@@ -30,6 +30,9 @@
             <Event name="SavingSagaData" level="Information" eventId="8">
                 Saving saga data for {SagaName:SagaName} - {SagaKey:SagaKey}.
             </Event>
+            <Event name="HeaderDeserializeException" level="Warning" eventId="9" exception="true">
+                Headers could not be deserialized for message {MessageId:UniqueIdentity} from queue {QueueName:QueueName}.
+            </Event>
         </Class>
         <Class name="QueuePipelineFinalStep" classId="2">
             <Event name="LoadingSaga" eventId="1">
@@ -73,7 +76,7 @@
     </Namespace>
     <Namespace name="PeachtreeBus.Subscriptions" namespaceId="4">
         <Class name="SubscribedPipelineFinalStep" classId="1">
-            <!-- these log messages moved. Retaining class element to reserve class Id. -->
+            <!-- these log messages moved. Retaining class element to reserve class ID. -->
         </Class>
         <Class name="SubscribedReader" classId="2">
             <Event name="MessageFailed" level="Warning" eventId="1">
@@ -90,6 +93,9 @@
             </Event>
             <Event name="MessageWillBeRetried" level="Warning" eventId="5">
                 Message {MessageId:UniqueIdentity} from Subscriber {SubscriberId:SubscriberId} will be retried after {NotBefore:DateTime}.
+            </Event>
+            <Event name="HeaderDeserializeException" level="Warning" eventId="6" exception="true">
+                Message {MessageId:UniqueIdentity} for Subscriber {SubscriberId:SubscriberId} has failed and will not be retried.
             </Event>
         </Class>
         <Class name="SubscribedFailures" classId="3">

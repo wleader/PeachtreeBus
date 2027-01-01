@@ -33,13 +33,19 @@ public class ProcessQueuedTask(
         var started = clock.UtcNow;
 
         // get a message.
-        var context = await queueReader.GetNext(queueConfig.QueueName, cancellationToken);
+        var result = await queueReader.GetNext(queueConfig.QueueName, cancellationToken);
 
         // if no messages, roll back the transaction, and end the task runner.
-        if (context == null)
+        if (result is NoResult<QueueContext>)
             return false;
 
+        if (result is UnusableResult<QueueContext> unusableResult)
+        {
+            await queueReader.FailImmediately(unusableResult);
+            return true;
+        }
 
+        var context = result.Value;
         // we got a message, generate an activity.
         using var activity = new ReceiveActivity(context, started);
 

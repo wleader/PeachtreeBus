@@ -22,7 +22,7 @@ public abstract class CleanSubscribedCompletedFixture : CleanFixtureBase
             Completed = completed,
             Failed = null,
             Retries = 0,
-            Headers = new(),
+            Headers = new Headers(),
             Body = new("{}"),
             Topic = new("Topic"),
         });

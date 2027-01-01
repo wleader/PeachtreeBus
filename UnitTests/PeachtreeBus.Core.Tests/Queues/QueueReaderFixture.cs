@@ -138,8 +138,8 @@ public class QueueReaderFixture
                 Assert.AreSame(_context.SagaData, d);
                 Assert.AreEqual(TestData.DefaultSagaData, d.Data);
                 Assert.AreEqual(TestData.DefaultSagaKey, d.Key);
-                Assert.AreEqual(_clock.UtcNow, d.MetaData.Started.Value);
-                Assert.AreEqual(_clock.UtcNow, d.MetaData.LastMessageTime.Value);
+                Assert.AreEqual(_clock.UtcNow, d.MetaData.Value.Started.Value);
+                Assert.AreEqual(_clock.UtcNow, d.MetaData.Value.LastMessageTime.Value);
             })
             .Returns(Task.FromResult<Identity>(new(1)));
 
@@ -172,7 +172,7 @@ public class QueueReaderFixture
         _dataAccess.Setup(d => d.UpdateSagaData(_context.SagaData, testSaga.SagaName))
             .Callback((SagaData data, SagaName _) =>
             {
-                Assert.AreEqual(_clock.UtcNow, data.MetaData.LastMessageTime.Value);
+                Assert.AreEqual(_clock.UtcNow, data.MetaData.Value.LastMessageTime.Value);
                 Assert.AreEqual(TestData.DefaultSagaData, data.Data);
                 Assert.AreEqual(TestData.DefaultSagaKey, data.Key);
                 Assert.AreEqual(sagaDataId, data.Id);
@@ -265,8 +265,8 @@ public class QueueReaderFixture
             {
                 Assert.AreEqual(1, m.Retries);
                 Assert.AreEqual(expectedNotBefore, m.NotBefore);
-                Assert.AreSame(_context.Headers, m.Headers);
-                Assert.AreEqual(exception.ToString(), m.Headers.ExceptionDetails);
+                Assert.AreSame(_context.Headers, m.Headers.Value);
+                Assert.AreEqual(exception.ToString(), m.Headers.Value.ExceptionDetails);
             })
             .Returns(Task.CompletedTask);
 
@@ -287,7 +287,7 @@ public class QueueReaderFixture
             .Callback((QueueData m, QueueName _) =>
             {
                 Assert.AreEqual(expectedMessageId, m.Id);
-                Assert.AreEqual(exception.ToString(), m.Headers.ExceptionDetails);
+                Assert.AreEqual(exception.ToString(), m.Headers.Value.ExceptionDetails);
             })
             .Returns(Task.CompletedTask);
 
@@ -320,15 +320,16 @@ public class QueueReaderFixture
     {
         _dataAccess.Setup(d => d.GetPendingQueued(TestData.DefaultQueueName))
             .ReturnsAsync((QueueData)null!);
-
-        Assert.IsNull(await _reader.GetNext(TestData.DefaultQueueName));
+        var result = await _reader.GetNext(TestData.DefaultQueueName);
+        Assert.IsTrue(result is NoResult<QueueContext>);
     }
 
     [TestMethod]
     public async Task Given_ValidData_When_GetNext_Then_ContextSetup()
     {
-        var context = await _reader.GetNext(TestData.DefaultQueueName);
-
+        var result = await _reader.GetNext(TestData.DefaultQueueName);
+        Assert.IsTrue(result is Succeed<QueueContext>);
+        var context = result.Value;
         Assert.IsNotNull(context);
         Assert.AreSame(_getPendingResult, context.Data);
         Assert.AreEqual(TestData.DefaultQueueName, context.SourceQueue);
@@ -341,21 +342,31 @@ public class QueueReaderFixture
     {
         var cts = new CancellationTokenSource();
         var context = await _reader.GetNext(TestData.DefaultQueueName, cts.Token);
-        Assert.IsNotNull(context);
-        Assert.AreEqual(cts.Token, context.CancellationToken);
+        Assert.AreEqual(cts.Token, context.Value.CancellationToken);
     }
 
     [TestMethod]
     public async Task Given_HeadersThatFailToDeserialize_When_GetNext_Then_ContextSetup_And_ContextMessageIsNull()
     {
-        _getPendingResult.Headers = null!;
+        _getPendingResult.Headers = new DeserializationFailed<Headers>("Failed");
 
-        _serializer.Setup(s => s.Deserialize(_getPendingResult.Body, typeof(object)))
-            .Returns(null!);
+        var result = await _reader.GetNext(TestData.DefaultQueueName);
+        Assert.IsTrue(result is UnusableResult<QueueContext>);
+        var context = result.Value;
+        Assert.AreSame(_getPendingResult, context.Data);
+        Assert.AreEqual(TestData.DefaultQueueName, context.SourceQueue);
+        Assert.IsFalse(context.SagaBlocked);
+        Assert.IsNull(context.Message);
+    }
+    
+    [TestMethod]
+    public async Task Given_HeadersThatFailToDeserializeWithException_When_GetNext_Then_ContextSetup_And_ContextMessageIsNull()
+    {
+        _getPendingResult.Headers = new DeserializationFailed<Headers>(new FormatException());
 
-        var context = await _reader.GetNext(TestData.DefaultQueueName);
-
-        Assert.IsNotNull(context);
+        var result = await _reader.GetNext(TestData.DefaultQueueName);
+        Assert.IsTrue(result is UnusableResult<QueueContext>);
+        var context = result.Value;
         Assert.AreSame(_getPendingResult, context.Data);
         Assert.AreEqual(TestData.DefaultQueueName, context.SourceQueue);
         Assert.IsFalse(context.SagaBlocked);
@@ -365,13 +376,14 @@ public class QueueReaderFixture
     [TestMethod]
     public async Task Given_UnrecognizedMessageClass_When_GetNext_Then_ContextSetup_And_ContextMessageIsNull()
     {
-        _getPendingResult.Headers = new()
+        _getPendingResult.Headers = new Headers
         {
             MessageClass = new("PeachtreeBus.Tests.Sagas.TestSagaNotARealMessage, PeachtreeBus.Tests")
         };
 
-        var context = await _reader.GetNext(TestData.DefaultQueueName);
-
+        var result = await _reader.GetNext(TestData.DefaultQueueName);
+        Assert.IsTrue(result is UnusableResult<QueueContext>);
+        var context = result.Value;
         Assert.IsNotNull(context);
         Assert.AreSame(_getPendingResult, context.Data);
         Assert.AreEqual(TestData.DefaultQueueName, context.SourceQueue);
@@ -385,8 +397,9 @@ public class QueueReaderFixture
         _serializer.Setup(s => s.Deserialize(It.IsAny<SerializedData>(), typeof(TestSagaMessage1)))
             .Throws(new Exception("Test Exception"));
 
-        var context = await _reader.GetNext(TestData.DefaultQueueName);
-
+        var result = await _reader.GetNext(TestData.DefaultQueueName);
+        Assert.IsTrue(result is UnusableResult<QueueContext>);
+        var context = result.Value;
         Assert.IsNotNull(context);
         Assert.AreSame(_getPendingResult, context.Data);
         Assert.AreEqual(TestData.DefaultQueueName, context.SourceQueue);
@@ -419,4 +432,52 @@ public class QueueReaderFixture
         await _reader.Fail(context, exception);
         _failures.Verify(f => f.Failed(context, context.Message, exception), Times.Never());
     }
+    
+        [TestMethod]
+        public async Task Given_UnusableResultWithoutHeaders_When_FailImmediately_Then_FailureProcess()
+        {
+            var exception = new Exception("Test Exception");
+            _context.Data.Headers = new DeserializationFailed<Headers>("Sad Face");
+            var readResult = new UnusableResult<QueueContext>(exception, _context);
+
+            var expectedId = _context.Data.Id;
+            _dataAccess.Setup(d => d.FailMessage(_context.Data, _context.SourceQueue))
+                .Callback((QueueData m, QueueName _) =>
+                {
+                    Assert.AreSame(_context.Data, m);
+                    Assert.AreEqual(expectedId, m.Id);
+                    Assert.IsTrue(m.Headers.IsSuccess); // headers get replaced
+                    Assert.IsNotNull(_context.Headers.ExceptionDetails);
+                });
+
+            await _reader.FailImmediately(readResult);
+
+            _meters.Verify(c => c.FailMessage(), Times.Once);
+            _dataAccess.Verify(c => c.FailMessage(It.IsAny<QueueData>(), _context.SourceQueue), Times.Once);
+            _failures.Verify(f => f.Failed(_context, _context.Message, exception), Times.Never());
+        }
+
+        [TestMethod]
+        public async Task Given_UnusableResultWithHeaders_When_FailImmediately_Then_FailureProcess()
+        {
+            var exception = new Exception("Test Exception");
+            _context.Data.Headers = new Serializable<Headers>(new());
+            var readResult = new UnusableResult<QueueContext>(exception, _context);
+
+            var expectedId = _context.Data.Id;
+            _dataAccess.Setup(d => d.FailMessage(_context.Data, _context.SourceQueue))
+                .Callback((QueueData m, QueueName _) =>
+                {
+                    Assert.AreSame(_context.Data, m);
+                    Assert.AreEqual(expectedId, m.Id);
+                    Assert.AreSame(_context.Headers, m.Headers.Value);
+                    Assert.IsNotNull(_context.Headers.ExceptionDetails);
+                });
+
+            await _reader.FailImmediately(readResult);
+
+            _meters.Verify(c => c.FailMessage(), Times.Once);
+            _dataAccess.Verify(c => c.FailMessage(It.IsAny<QueueData>(), _context.SourceQueue), Times.Once);
+            _failures.Verify(f => f.Failed(_context, _context.Message, exception), Times.Never());
+        }
 }

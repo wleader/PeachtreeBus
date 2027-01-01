@@ -30,7 +30,7 @@ namespace PeachtreeBus.Sagas
         /// <summary>
         /// Supplementary information about the saga.
         /// </summary>
-        public virtual required SagaMetaData MetaData { get; set; }
+        public virtual required Convertable<SagaMetaData> MetaData { get; set; }
 
         public virtual required bool Blocked { get; set; }
     }

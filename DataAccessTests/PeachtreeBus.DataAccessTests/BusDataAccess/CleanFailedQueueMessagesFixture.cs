@@ -19,7 +19,7 @@ public abstract class CleanQueueFailedFixture : CleanFixtureBase
             Completed = null,
             Failed = failed,
             Retries = 0,
-            Headers = new(),
+            Headers = new Headers(),
             Body = new("{}"),
         });
 

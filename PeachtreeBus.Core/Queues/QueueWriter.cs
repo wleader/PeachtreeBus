@@ -31,7 +31,7 @@ public class QueueWriter(
             Data = new()
             {
                 NotBefore = notBefore ?? clock.UtcNow,
-                Headers = new()
+                Headers = new Headers
                 {
                     MessageClass = classNameService.GetClassNameForType(message.GetType()),
                     UserHeaders = userHeaders ?? []

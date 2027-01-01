@@ -52,7 +52,7 @@ namespace PeachtreeBus.Core.Tests.Subscriptions
             _failures.Reset();
             _retryStrategy.Reset();
             _subscriptionData.Reset();
-            
+
             _clock.SetupGet(x => x.UtcNow)
                 .Returns(new DateTime(2022, 2, 22, 14, 22, 22, 222, DateTimeKind.Utc));
 
@@ -75,7 +75,7 @@ namespace PeachtreeBus.Core.Tests.Subscriptions
             _nextMessage = TestData.CreateSubscribedData(id: new(12345), priority: 24,
                 subscriberId: SubscriberId,
                 headers: _nextMessageHeaders);
-            
+
             _subscriptionData.Given_CurrentSubscriberIds([SubscriberId]);
 
             _dataAccess.Setup(d => d.GetPendingSubscribed(_subscriptionData.CurrentSubscriberIds))
@@ -85,7 +85,8 @@ namespace PeachtreeBus.Core.Tests.Subscriptions
             _serializer.Setup(s => s.Deserialize(It.IsAny<SerializedData>(), typeof(TestSagaMessage1)))
                 .Returns(() => _nextUserMessage);
 
-            _retryStrategy.Setup(r => r.DetermineRetry(It.IsAny<SubscribedContext>(), It.IsAny<Exception>(), It.IsAny<FailureCount>()))
+            _retryStrategy.Setup(r =>
+                    r.DetermineRetry(It.IsAny<SubscribedContext>(), It.IsAny<Exception>(), It.IsAny<FailureCount>()))
                 .Returns(() => _retryResult);
 
             _context = TestData.CreateSubscribedContext(
@@ -113,8 +114,8 @@ namespace PeachtreeBus.Core.Tests.Subscriptions
                     Assert.AreEqual(1, m.Retries);
                     Assert.AreEqual(expectedNotBefore, m.NotBefore);
                     Assert.AreSame(_context.Data, m);
-                    Assert.AreSame(_context.Headers, m.Headers);
-                    Assert.AreEqual(exception.ToString(), m.Headers.ExceptionDetails);
+                    Assert.AreSame(_context.Headers, m.Headers.Value);
+                    Assert.AreEqual(exception.ToString(), m.Headers.Value.ExceptionDetails);
                 });
 
             await _reader.Fail(_context, exception);
@@ -139,8 +140,8 @@ namespace PeachtreeBus.Core.Tests.Subscriptions
                 {
                     Assert.AreSame(_context.Data, m);
                     Assert.AreEqual(expectedId, m.Id);
-                    Assert.AreSame(_context.Headers, m.Headers);
-                    Assert.AreEqual(exception.ToString(), m.Headers.ExceptionDetails);
+                    Assert.AreSame(_context.Headers, m.Headers.Value);
+                    Assert.AreEqual(exception.ToString(), m.Headers.Value.ExceptionDetails);
                 });
 
             await _reader.Fail(_context, new ApplicationException());
@@ -178,7 +179,8 @@ namespace PeachtreeBus.Core.Tests.Subscriptions
         {
             _dataAccess.Setup(d => d.GetPendingSubscribed(_subscriptionData.CurrentSubscriberIds))
                 .ReturnsAsync((SubscribedData?)null);
-            Assert.IsNull(await _reader.GetNext());
+            var result = await _reader.GetNext();
+            Assert.IsTrue(result is NoResult<SubscribedContext>);
         }
 
         /// <summary>
@@ -188,9 +190,9 @@ namespace PeachtreeBus.Core.Tests.Subscriptions
         [TestMethod]
         public async Task GetNext_GetsGoodMessage()
         {
-            var context = await _reader.GetNext();
-
-            Assert.IsNotNull(context);
+            var result = await _reader.GetNext();
+            Assert.IsTrue(result is Succeed<SubscribedContext>);
+            var context = result.Value;
             Assert.AreSame(_nextMessageHeaders, context.Headers);
             Assert.AreSame(_nextMessage, context.Data);
             Assert.AreSame(_nextUserMessage, context.Message);
@@ -203,24 +205,33 @@ namespace PeachtreeBus.Core.Tests.Subscriptions
         public async Task When_GetNext_Then_CancellationTokenIsProvidedToTheContext()
         {
             var cts = new CancellationTokenSource();
-            var context = await _reader.GetNext(cts.Token);
-            Assert.IsNotNull(context);
+            var result = await _reader.GetNext(cts.Token);
+            var context = result.Value;
             Assert.AreEqual(cts.Token, context.CancellationToken);
         }
 
-        /// <summary>
-        /// Proves when headers are unserializable
-        /// </summary>
-        /// <returns></returns>
         [TestMethod]
         public async Task GetNext_HandlesHeadersThatFailToDeserialize()
         {
-            _nextMessage.Headers = null!;
+            _nextMessage.Headers = new DeserializationFailed<Headers>("Failed");
+            var result = await _reader.GetNext();
+            Assert.IsTrue(result is UnusableResult<SubscribedContext>);
+            var context = result.Value;
+            Assert.AreSame(_nextMessage, context.Data);
+            Assert.IsNull(context.Message);
+            Assert.AreEqual(SubscriberId, context.SubscriberId);
+            Assert.AreEqual(_nextMessage.MessageId, context.MessageId);
+            Assert.AreEqual(_nextMessage.Priority, context.MessagePriority);
+        }
 
-            var context = await _reader.GetNext();
-
-            Assert.IsNotNull(context);
-            Assert.AreEqual(ClassName.Default, context.MessageClass);
+        [TestMethod]
+        public async Task GetNext_HandlesHeadersThatFailToDeserializeByException()
+        {
+            var ex = new Exception("Deserialization failed");
+            _nextMessage.Headers = new DeserializationFailed<Headers>(ex);
+            var result = await _reader.GetNext();
+            Assert.IsTrue(result is UnusableResult<SubscribedContext>);
+            var context = result.Value;
             Assert.AreSame(_nextMessage, context.Data);
             Assert.IsNull(context.Message);
             Assert.AreEqual(SubscriberId, context.SubscriberId);
@@ -238,9 +249,9 @@ namespace PeachtreeBus.Core.Tests.Subscriptions
             _nextMessageHeaders.MessageClass =
                 new("PeachtreeBus.Tests.Sagas.TestSagaNotARealMessage, PeachtreeBus.Tests");
 
-            var context = await _reader.GetNext();
-
-            Assert.IsNotNull(context);
+            var result = await _reader.GetNext();
+            Assert.IsTrue(result is UnusableResult<SubscribedContext>);
+            var context = result.Value;
             Assert.AreSame(_nextMessageHeaders, context.Headers);
             Assert.AreSame(_nextMessage, context.Data);
             Assert.IsNull(context.Message);
@@ -259,8 +270,9 @@ namespace PeachtreeBus.Core.Tests.Subscriptions
             _serializer.Setup(s => s.Deserialize(It.IsAny<SerializedData>(), typeof(TestSagaMessage1)))
                 .Throws(new Exception("Test Exception"));
 
-            var context = await _reader.GetNext();
-
+            var result = await _reader.GetNext();
+            Assert.IsTrue(result is UnusableResult<SubscribedContext>);
+            var context = result.Value;
             Assert.IsNotNull(context);
             Assert.AreSame(_nextMessageHeaders, context.Headers);
             Assert.AreSame(_nextMessage, context.Data);
@@ -269,7 +281,6 @@ namespace PeachtreeBus.Core.Tests.Subscriptions
             Assert.AreEqual(_nextMessage.MessageId, context.MessageId);
             Assert.AreEqual(_nextMessage.Priority, context.MessagePriority);
         }
-
 
         [TestMethod]
         public async Task Given_RetryStrategyReturnsFail_When_Fail_Then_ErrorHandlerIsInvoked()
@@ -286,6 +297,54 @@ namespace PeachtreeBus.Core.Tests.Subscriptions
             _retryResult = new(true, TimeSpan.FromSeconds(5));
             var exception = new ApplicationException();
             await _reader.Fail(_context, exception);
+            _failures.Verify(f => f.Failed(_context, _context.Message, exception), Times.Never());
+        }
+
+        [TestMethod]
+        public async Task Given_UnusableResultWithoutHeaders_When_FailImmediately_Then_FailureProcess()
+        {
+            var exception = new Exception("Test Exception");
+            _context.Data.Headers = new DeserializationFailed<Headers>("Sad Face");
+            var readResult = new UnusableResult<SubscribedContext>(exception, _context);
+
+            var expectedId = _context.Data.Id;
+            _dataAccess.Setup(d => d.FailMessage(_context.Data))
+                .Callback((SubscribedData m) =>
+                {
+                    Assert.AreSame(_context.Data, m);
+                    Assert.AreEqual(expectedId, m.Id);
+                    Assert.IsTrue(m.Headers.IsSuccess); // headers get replaced
+                    Assert.IsNotNull(_context.Headers.ExceptionDetails);
+                });
+
+            await _reader.FailImmediately(readResult);
+
+            _meters.Verify(c => c.FailMessage(), Times.Once);
+            _dataAccess.Verify(c => c.FailMessage(It.IsAny<SubscribedData>()), Times.Once);
+            _failures.Verify(f => f.Failed(_context, _context.Message, exception), Times.Never());
+        }
+
+        [TestMethod]
+        public async Task Given_UnusableResultWithHeaders_When_FailImmediately_Then_FailureProcess()
+        {
+            var exception = new Exception("Test Exception");
+            _context.Data.Headers = new Serializable<Headers>(new());
+            var readResult = new UnusableResult<SubscribedContext>(exception, _context);
+
+            var expectedId = _context.Data.Id;
+            _dataAccess.Setup(d => d.FailMessage(_context.Data))
+                .Callback((SubscribedData m) =>
+                {
+                    Assert.AreSame(_context.Data, m);
+                    Assert.AreEqual(expectedId, m.Id);
+                    Assert.AreSame(_context.Headers, m.Headers.Value);
+                    Assert.IsNotNull(_context.Headers.ExceptionDetails);
+                });
+
+            await _reader.FailImmediately(readResult);
+
+            _meters.Verify(c => c.FailMessage(), Times.Once);
+            _dataAccess.Verify(c => c.FailMessage(It.IsAny<SubscribedData>()), Times.Once);
             _failures.Verify(f => f.Failed(_context, _context.Message, exception), Times.Never());
         }
     }

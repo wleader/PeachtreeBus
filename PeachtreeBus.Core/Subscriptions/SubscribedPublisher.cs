@@ -53,7 +53,7 @@ public class SubscribedPublisher(
             Completed = null,
             Failed = null,
             Retries = 0,
-            Headers = new()
+            Headers = new Headers
             {
                 MessageClass = _classNameService.GetClassNameForType(message.GetType()),
                 UserHeaders = userHeaders ?? [],

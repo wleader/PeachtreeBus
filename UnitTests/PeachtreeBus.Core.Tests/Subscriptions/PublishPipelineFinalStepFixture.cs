@@ -17,49 +17,48 @@ namespace PeachtreeBus.Core.Tests.Subscriptions;
 public class PublishPipelineFinalStepFixture
 {
     // the class under test.
-    private PublishPipelineFinalStep step = default!;
+    private PublishPipelineFinalStep _step = null!;
 
     // Dependencies
-    private Mock<IBusDataAccess> dataAccess = default!;
-    private Mock<IMeters> meters = default!;
-    private Mock<ISerializer> serializer = new();
-    private Mock<ISystemClock> clock = default!;
-    private BusConfiguration configuration = default!;
+    private readonly Mock<IBusDataAccess> _dataAccess = new();
+    private readonly Mock<IMeters> _meters = new();
+    private readonly Mock<ISerializer> _serializer = new();
+    private readonly Mock<ISystemClock> _clock = new();
+    private BusConfiguration _configuration = null!;
 
     // a message to send.
-    private PublishContext context = default!;
-
+    private PublishContext _context = null!;
 
     // stores the parameters to the AddMessage calls.
-    private SubscribedData? PublishedMessage;
-    private Topic? PublishedTopic;
-    private long PublishResult = 1;
+    private SubscribedData? _publishedMessage;
+    private Topic? _publishedTopic;
+    private long _publishResult = 1;
 
     [TestInitialize]
     public void TestInitialize()
     {
-        dataAccess = new();
-        meters = new();
-        serializer = new();
-        clock = new();
-        configuration = TestData.CreateBusConfiguration();
+        _dataAccess.Reset();
+        _meters.Reset();
+        _serializer.Reset();
+        _clock.Reset();
+        _configuration = TestData.CreateBusConfiguration();
 
-        PublishedMessage = null;
-        PublishedTopic = null;
+        _publishedMessage = null;
+        _publishedTopic = null;
 
-        clock.SetupGet(c => c.UtcNow).Returns(() => TestData.Now);
+        _clock.SetupGet(c => c.UtcNow).Returns(() => TestData.Now);
 
-        dataAccess.Setup(d => d.Publish(It.IsAny<SubscribedData>(), It.IsAny<Topic>()))
+        _dataAccess.Setup(d => d.Publish(It.IsAny<SubscribedData>(), It.IsAny<Topic>()))
             .Callback((SubscribedData m, Topic c) =>
             {
-                PublishedMessage = m;
-                PublishedTopic = c;
+                _publishedMessage = m;
+                _publishedTopic = c;
             })
-            .ReturnsAsync(() => PublishResult);
+            .ReturnsAsync(() => _publishResult);
 
         var userMessage = TestData.CreateSubscribedUserMessage();
 
-        context = new()
+        _context = new()
         {
             Data = new()
             {
@@ -69,7 +68,7 @@ public class PublishPipelineFinalStepFixture
                 Priority = 0,
                 Enqueued = TestData.Now,
                 NotBefore = TestData.Now,
-                Headers = new()
+                Headers = new Headers
                 {
                     MessageClass = userMessage.GetType().GetClassName()
                 },
@@ -79,15 +78,15 @@ public class PublishPipelineFinalStepFixture
             CancellationToken = CancellationToken.None,
         };
 
-        serializer.Setup(x => x.Serialize(context.Message, context.Message.GetType()))
+        _serializer.Setup(x => x.Serialize(_context.Message, _context.Message.GetType()))
             .Returns(TestData.DefaultBody);
 
-        step = new PublishPipelineFinalStep(
-            clock.Object,
-            configuration,
-            serializer.Object,
-            dataAccess.Object,
-            meters.Object);
+        _step = new PublishPipelineFinalStep(
+            _clock.Object,
+            _configuration,
+            _serializer.Object,
+            _dataAccess.Object,
+            _meters.Object);
     }
 
     /// <summary>
@@ -97,9 +96,9 @@ public class PublishPipelineFinalStepFixture
     [TestMethod]
     public async Task Invoke_ThrowsWhenContextMessageIsNull()
     {
-        context.Message = null!;
+        _context.Message = null!;
         await Assert.ThrowsExactlyAsync<ArgumentNullException>(() =>
-            step.Invoke(context, null!));
+            _step.Invoke(_context, null!));
     }
 
     /// <summary>
@@ -109,9 +108,9 @@ public class PublishPipelineFinalStepFixture
     [TestMethod]
     public async Task Invoke_SetsTypeOnHeaders()
     {
-        await step.Invoke(context, null!);
+        await _step.Invoke(_context, null!);
         Assert.AreEqual(new("PeachtreeBus.Abstractions.Tests.TestClasses.TestSubscribedMessage, PeachtreeBus.Abstractions.Tests"),
-            PublishedMessage?.Headers?.MessageClass);
+            _publishedMessage?.Headers.Value.MessageClass);
     }
 
     /// <summary>
@@ -122,11 +121,11 @@ public class PublishPipelineFinalStepFixture
     public async Task Invoke_UsesProvidedNotBefore()
     {
         UtcDateTime notBefore = DateTime.UtcNow;
-        context.NotBefore = notBefore;
+        _context.NotBefore = notBefore;
 
-        await step.Invoke(context, null!);
+        await _step.Invoke(_context, null!);
 
-        Assert.AreEqual(notBefore, PublishedMessage?.NotBefore);
+        Assert.AreEqual(notBefore, _publishedMessage?.NotBefore);
     }
 
     /// <summary>
@@ -136,8 +135,8 @@ public class PublishPipelineFinalStepFixture
     [TestMethod]
     public async Task Invoke_SetsEnqueuedToUtcNow()
     {
-        await step.Invoke(context, null!);
-        Assert.AreEqual(clock.Object.UtcNow, PublishedMessage?.Enqueued);
+        await _step.Invoke(_context, null!);
+        Assert.AreEqual(_clock.Object.UtcNow, _publishedMessage?.Enqueued);
     }
 
     /// <summary>
@@ -147,10 +146,10 @@ public class PublishPipelineFinalStepFixture
     [TestMethod]
     public async Task Invoke_SetsCompletedToNull()
     {
-        await step.Invoke(context, null!);
+        await _step.Invoke(_context, null!);
 
-        Assert.IsNotNull(PublishedMessage);
-        Assert.IsNull(PublishedMessage.Completed);
+        Assert.IsNotNull(_publishedMessage);
+        Assert.IsNull(_publishedMessage.Completed);
     }
 
     /// <summary>
@@ -160,10 +159,10 @@ public class PublishPipelineFinalStepFixture
     [TestMethod]
     public async Task Invoke_SetsFailedToNull()
     {
-        await step.Invoke(context, null!);
+        await _step.Invoke(_context, null!);
 
-        Assert.IsNotNull(PublishedMessage);
-        Assert.IsNull(PublishedMessage.Failed);
+        Assert.IsNotNull(_publishedMessage);
+        Assert.IsNull(_publishedMessage.Failed);
     }
 
     /// <summary>
@@ -173,10 +172,10 @@ public class PublishPipelineFinalStepFixture
     [TestMethod]
     public async Task Invoke_SetsRetriesToZero()
     {
-        await step.Invoke(context, null!);
+        await _step.Invoke(_context, null!);
 
-        Assert.IsNotNull(PublishedMessage);
-        Assert.AreEqual(0, PublishedMessage.Retries);
+        Assert.IsNotNull(_publishedMessage);
+        Assert.AreEqual(0, _publishedMessage.Retries);
     }
 
     /// <summary>
@@ -186,8 +185,8 @@ public class PublishPipelineFinalStepFixture
     [TestMethod]
     public async Task Invoke_UsesBodyFromSerializer()
     {
-        await step.Invoke(context, null!);
-        Assert.AreEqual(TestData.DefaultBody, PublishedMessage?.Body);
+        await _step.Invoke(_context, null!);
+        Assert.AreEqual(TestData.DefaultBody, _publishedMessage?.Body);
     }
 
     /// <summary>
@@ -199,14 +198,14 @@ public class PublishPipelineFinalStepFixture
     [DataRow(1)]
     [DataRow(10)]
     [DataRow(long.MaxValue)]
-    public async Task Invoke_SetsContextReciepentCount(long count)
+    public async Task Invoke_SetsContextRecipientCount(long count)
     {
-        PublishResult = count;
+        _publishResult = count;
 
-        await step.Invoke(context, null!);
+        await _step.Invoke(_context, null!);
 
-        meters.Verify(c => c.SentMessage(count), Times.Once);
-        Assert.AreEqual(count, context.RecipientCount);
+        _meters.Verify(c => c.SentMessage(count), Times.Once);
+        Assert.AreEqual(count, _context.RecipientCount);
     }
 
     /// <summary>
@@ -216,46 +215,46 @@ public class PublishPipelineFinalStepFixture
     [TestMethod]
     public async Task Given_Topic_When_Invoke_Then_TopicIsUsed()
     {
-        context.Data.Topic = TestData.DefaultTopic;
-        await step.Invoke(context, null!);
+        _context.Data.Topic = TestData.DefaultTopic;
+        await _step.Invoke(_context, null!);
 
-        Assert.IsTrue(PublishedTopic.HasValue);
-        Assert.AreEqual(TestData.DefaultTopic, PublishedTopic.Value);
+        Assert.IsTrue(_publishedTopic.HasValue);
+        Assert.AreEqual(TestData.DefaultTopic, _publishedTopic!.Value);
     }
 
     [TestMethod]
     public async Task Given_MessageIsNotISubscribedMessage_When_Invoke_Then_ThrowsUsefulException()
     {
-        context.Message = new object();
+        _context.Message = new object();
         await Assert.ThrowsExactlyAsync<TypeIsNotISubscribedMessageException>(() =>
-            step.Invoke(context, null!));
+            _step.Invoke(_context, null!));
     }
 
     [TestMethod]
     public async Task Given_Priority_When_Invoke_Then_PriorityIsSet()
     {
-        context.MessagePriority = 100;
-        await step.Invoke(context, null!);
+        _context.MessagePriority = 100;
+        await _step.Invoke(_context, null!);
 
-        Assert.AreEqual(100, PublishedMessage?.Priority);
+        Assert.AreEqual(100, _publishedMessage?.Priority);
     }
 
     [TestMethod]
     public async Task Given_UserHeaders_When_Invoke_Then_UserHeadersAreUsed()
     {
-        context.Data.Headers.UserHeaders = TestData.DefaultUserHeaders;
-        await step.Invoke(context, null!);
-        Assert.AreSame(context.UserHeaders, PublishedMessage?.Headers?.UserHeaders);
+        _context.Data.Headers.Value.UserHeaders = TestData.DefaultUserHeaders;
+        await _step.Invoke(_context, null!);
+        Assert.AreSame(_context.UserHeaders, _publishedMessage?.Headers.Value.UserHeaders);
     }
 
     [TestMethod]
     public async Task When_Invoke_Then_ValidUntilUsesConfiguration()
     {
-        var expectedValidUntil = clock.Object.UtcNow.Add(configuration.PublishConfiguration.Lifespan);
+        var expectedValidUntil = _clock.Object.UtcNow.Add(_configuration.PublishConfiguration.Lifespan);
 
-        await step.Invoke(context, null!);
+        await _step.Invoke(_context, null!);
 
-        Assert.AreEqual(expectedValidUntil, PublishedMessage?.ValidUntil);
+        Assert.AreEqual(expectedValidUntil, _publishedMessage?.ValidUntil);
     }
 
     [TestMethod]
@@ -263,9 +262,9 @@ public class PublishPipelineFinalStepFixture
     {
         using var listener = new TestActivityListener(ActivitySources.Messaging);
 
-        await step.Invoke(context, null);
+        await _step.Invoke(_context, null);
 
         var activity = listener.ExpectOneCompleteActivity();
-        SendActivityFixture.AssertActivity(activity, context);
+        SendActivityFixture.AssertActivity(activity, _context);
     }
 }

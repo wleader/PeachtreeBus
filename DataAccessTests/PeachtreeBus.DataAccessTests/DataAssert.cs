@@ -25,6 +25,9 @@ public static class DataAssert
         Assert.AreEqual(expected.Retries, actual.Retries);
     }
     
+    public static void AreEqual(Convertable<Headers> expected, Convertable<Headers> actual) =>
+        AreEqual(expected.Value, actual.Value);
+    
     public static void AreEqual(Headers? expected, Headers? actual)
     {
         Assert.IsFalse(expected == null && actual == null, "Do not assert Null is Null.");
@@ -74,7 +77,7 @@ public static class DataAssert
     {
         Assert.IsNotNull(actual);
         Assert.IsNotNull(expected);
-        AreEqual(expected.Headers, actual.Headers);
+        AreEqual(expected.Headers.Value, actual.Headers.Value);
         AreEqual(expected.NotBefore, actual.NotBefore);
         Assert.AreEqual(expected.Body, actual.Body);
         AreEqual(expected.Completed, actual.Completed);
@@ -100,6 +103,6 @@ public static class DataAssert
         // don't check the blocked because it's not really part of the
         // entity. Test that as needed in tests.
         // Assert.AreEqual(expected.Blocked, actual.Blocked);
-        Assert.AreEqual(expected.MetaData, actual.MetaData);
+        Assert.AreEqual(expected.MetaData.Value, actual.MetaData.Value);
     }
 }

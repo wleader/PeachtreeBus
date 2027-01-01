@@ -37,7 +37,7 @@ public abstract class IncomingContext<TQueueData>
     /// <summary>
     /// The internal headers used by the messaging library.
     /// </summary>
-    public Headers Headers => Data.Headers;
+    public Headers Headers => Data.Headers.Value;
 
     /// <summary>
     /// The priority value of the message being handled.
@@ -62,9 +62,6 @@ public abstract class IncomingContext<TQueueData>
 
     /// <inheritdoc/>
     public IReadOnlyUserHeaders UserHeaders => Headers.UserHeaders;
-
-    /// <inheritdoc/>
-    public bool Unprocessable { get; internal set; }
 }
 
 /// <inheritdoc/>
@@ -88,10 +85,10 @@ public abstract class OutgoingContext<TQueueData>
     public bool StartNewConversation { get; set; }
 
     /// <inheritdoc/>
-    public UserHeaders UserHeaders => Data.Headers.UserHeaders;
+    public UserHeaders UserHeaders => Data.Headers.Value.UserHeaders;
 
     /// <inheritdoc/>
-    public override ClassName MessageClass => Data.Headers.MessageClass;
+    public override ClassName MessageClass => Data.Headers.Value.MessageClass;
 }
 
 

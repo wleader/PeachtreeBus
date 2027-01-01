@@ -1,5 +1,4 @@
-﻿using PeachtreeBus.ClassNames;
-using PeachtreeBus.Data;
+﻿using PeachtreeBus.Data;
 using PeachtreeBus.Exceptions;
 using PeachtreeBus.Pipelines;
 using PeachtreeBus.Serialization;
@@ -30,16 +29,16 @@ public class PublishPipelineFinalStep(
     public override async Task Invoke(IPublishContext context, Func<IPublishContext, Task>? next)
     {
         var message = context.Message;
-        ArgumentNullException.ThrowIfNull(message, nameof(message));
+        ArgumentNullException.ThrowIfNull(message);
         var type = message.GetType();
-        ArgumentNullException.ThrowIfNull(type, nameof(type));
+        ArgumentNullException.ThrowIfNull(type);
         TypeIsNotISubscribedMessageException.ThrowIfMissingInterface(type);
 
         using var activity = new SendActivity(context);
 
         var publishContext = (PublishContext)context;
         var data = publishContext.Data;
-        data.Headers.Diagnostics = new(
+        data.Headers.Value.Diagnostics = new(
             Activity.Current?.Id,
             context.StartNewConversation);
         data.MessageId = default; // will be database generated.

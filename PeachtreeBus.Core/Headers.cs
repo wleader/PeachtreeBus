@@ -1,6 +1,4 @@
 ﻿using PeachtreeBus.ClassNames;
-using System;
-using System.Text.Json.Serialization;
 
 namespace PeachtreeBus;
 
@@ -9,12 +7,6 @@ namespace PeachtreeBus;
 /// </summary>
 public class Headers
 {
-    [JsonIgnore]
-    public bool WasDeserialized { get; internal init; } = true;
-
-    [JsonIgnore]
-    public Exception? DeserializationException { get; internal init; }
-
     /// <summary>
     /// the type the message was serialized from and to deserialize it to.
     /// </summary>

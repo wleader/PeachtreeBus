@@ -88,56 +88,79 @@ public class TopicHandler : PeachtreeBusTypeHandler<Topic>
     }
 }
 
-public class HeadersHandler(
+/// <summary>
+/// Supports reading and writing Convertibles
+/// </summary>
+public class ConvertableHandler<T>(
     ISerializer serializer)
-    : PeachtreeBusTypeHandler<Headers>
+    : PeachtreeBusTypeHandler<Convertable<T>>
 {
-    public override Headers Parse(object value)
+    /// <summary>
+    /// Reads serializable objects from the database.
+    /// Wraps successful reads in Serializable.
+    /// Failures are returned as DeserializationFailed.
+    /// Allows DB read to continue even when a field contains data
+    /// that can't be deserialized.
+    /// </summary>
+    public override Convertable<T> Parse(object value)
     {
         var strValue = (string)value;
         if (string.IsNullOrEmpty(strValue))
-            return new() { WasDeserialized = false };
+            return "Value cannot be null or empty";
 
         try
         {
-            return serializer.Deserialize<Headers>(new(strValue));
+            return serializer.Deserialize<T>(new(strValue));
         }
         catch (Exception ex)
         {
-            return new()
-            {
-                WasDeserialized = false,
-                DeserializationException = ex,
-            };
+            return ex;
         }
     }
 
-    public override void SetValue(IDbDataParameter parameter, Headers? value)
+    /// <summary>
+    /// Converts a Convertable to a serialized string.
+    /// Will throw if the Convertable is not a 'Success'.
+    /// Prevents bad data from being written back to the database.
+    /// </summary>
+    public override void SetValue(IDbDataParameter parameter, Convertable<T>? value)
     {
+        // this method is called when writing a value to the DB.
+        // Do not allow a null or failure to be written.
+        if (value?.IsFailure ?? true) 
+            throw new ArgumentException("Value cannot be null or a failure.", nameof(value));
+
         parameter.DbType = DbType.String;
-        parameter.Value = serializer.Serialize(value).Value;
+        parameter.Value = serializer.Serialize(value.Value).Value;
     }
 }
 
-public class SerializedHandler<T>(
+/// <summary>
+/// Supports writing a Serializable to the DB.
+/// Refuses to read a Serializable from the DB.
+/// Reading code must target Convertable.
+/// </summary>
+public class SerializableHandler<T>(
     ISerializer serializer)
-    : PeachtreeBusTypeHandler<T>
+    : PeachtreeBusTypeHandler<Serializable<T>>
 {
-    public override T Parse(object value)
+    /// <summary>
+    /// Always throws.
+    /// Reading code should read into Convertable.
+    /// </summary>
+    public override Serializable<T> Parse(object value)
     {
-        // because the SQL code doesn't know
-        // what serializer is in use, it can't
-        // provide a dummy string, but we need to not fail
-        // when reading things like message data and saga data.
-        var strValue = (string)value;
-        return string.IsNullOrEmpty(strValue)
-            ? default!
-            : serializer.Deserialize<T>(new(strValue));
+        throw new InvalidOperationException(
+            "When reading from the database, the target type must be Convertable<T>, not Serializable<T>.");
     }
 
-    public override void SetValue(IDbDataParameter parameter, T? value)
+    /// <summary>
+    /// Supports writing Serializable to the DB.
+    /// </summary>
+    public override void SetValue(IDbDataParameter parameter, Serializable<T>? value)
     {
+        ArgumentNullException.ThrowIfNull(value);
         parameter.DbType = DbType.String;
-        parameter.Value = serializer.Serialize(value).Value;
+        parameter.Value = serializer.Serialize(value.Value).Value;
     }
 }
