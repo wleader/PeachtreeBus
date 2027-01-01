@@ -4,7 +4,6 @@ using Moq;
 using PeachtreeBus.Data;
 using PeachtreeBus.Tasks;
 using PeachtreeBus.Testing;
-using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -63,12 +62,10 @@ public abstract class StarterFixtureBase<TStarter, TRunner, TTracker, TEstimator
             .Callback(() => Assert.IsTrue(_gotRunnerInstance));
 
         _runner.Setup(r => r.RunRepeatedly(It.IsAny<CancellationToken>()))
-            .Returns(() =>
-            {
-                var result = Task.FromResult(Guid.NewGuid());
-                _runnerTasks.Add(result);
-                return result;
-            });
+            .Returns(Task.CompletedTask);
+
+        _tasks.Setup(t => t.Add(It.IsAny<Task>()))
+            .Callback<Task>(_runnerTasks.Add);
 
         _taskCounter.Setup(x => x.Available())
             .Returns(() => _available);
@@ -194,8 +191,7 @@ public abstract class StarterFixtureBase<TStarter, TRunner, TTracker, TEstimator
     protected async Task When_Start()
     {
         await _starter.Start(_cts.Token);
-        await Task.Delay(10); // give time for continuations
-        Task.WaitAll([.. _runnerTasks]);
+        await Task.WhenAll(_runnerTasks);
     }
 
     protected void Then_RunnersAreStarted(int runnerCount)
