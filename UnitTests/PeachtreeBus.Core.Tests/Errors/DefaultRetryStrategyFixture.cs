@@ -1,5 +1,4 @@
 ﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
-using PeachtreeBus.Core.Tests;
 using PeachtreeBus.Errors;
 using PeachtreeBus.Queues;
 using PeachtreeBus.Subscriptions;
@@ -11,23 +10,23 @@ public abstract class DefaultRetryStrategyFixture<TContext, TStrategy>
     where TContext : IIncomingContext
     where TStrategy : DefaultRetryStrategy<TContext>, new()
 {
-    protected TContext Context = default!;
-    protected TStrategy TestSubject = default!;
+    private TContext _context = default!;
+    private TStrategy _testSubject = null!;
 
     private static readonly ApplicationException exception = new();
 
     [TestInitialize]
-    public void Intialize()
+    public void Initialize()
     {
-        Context = CreateContext();
-        TestSubject = new();
+        _context = CreateContext();
+        _testSubject = new();
     }
     protected abstract TContext CreateContext();
 
     /// <summary>
     /// Interesting note, a negative would result in a not-before in the past
     /// making for an immediate retry. Anyway its just supposed to be a basic
-    /// retry system. Users that need something more sophiticated could make their own.
+    /// retry system. Users that need something more sophisticated could make their own.
     /// </summary>
     [TestMethod]
     [DataRow(5, 1, true, 5)]
@@ -40,10 +39,10 @@ public abstract class DefaultRetryStrategyFixture<TContext, TStrategy>
     public void Given_FailureCount_When_Determine_Then_RetryAndDelay(
         int maxRetries, int failureCount, bool expectRetry, int delaySeconds)
     {
-        TestSubject.MaxRetries = maxRetries;
-        Assert.AreEqual(maxRetries, TestSubject.MaxRetries);
+        _testSubject.MaxRetries = maxRetries;
+        Assert.AreEqual(maxRetries, _testSubject.MaxRetries);
 
-        var result = TestSubject.DetermineRetry(Context, exception, new(failureCount));
+        var result = _testSubject.DetermineRetry(_context, exception, new(failureCount));
         Assert.AreEqual(expectRetry, result.ShouldRetry);
         Assert.AreEqual(delaySeconds, result.Delay.TotalSeconds);
     }

@@ -3,7 +3,7 @@
 namespace PeachtreeBus.Exceptions;
 
 /// <summary>
-/// Typically used to supress nullablity warnings based on reflection results,
+/// Typically used to suppress nullability warnings based on reflection results,
 /// when the code knows that a particular type must have a certain member.
 /// If this throws, the interface of something probably changed.
 /// </summary>

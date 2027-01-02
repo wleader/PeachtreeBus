@@ -19,7 +19,7 @@ public class CircuitBreakerProviderFixture
     private Mock<ISystemClock> _clock = new();
 
     private BreakerKey _key = new(BreakerType.DatabaseConnection, "CONNECTIONSTRING");
-    private CircuitBreakerConfiguraton _config = new()
+    private CircuitBreakerConfiguration _config = new()
     {
         FriendlyName = "Freddy",
     };

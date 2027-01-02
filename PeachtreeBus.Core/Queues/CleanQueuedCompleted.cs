@@ -2,6 +2,7 @@
 using PeachtreeBus.Data;
 using PeachtreeBus.Tasks;
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace PeachtreeBus.Queues;
@@ -14,10 +15,8 @@ public class CleanQueuedCompletedTracker(
     : IntervalRunTracker(clock)
     , ICleanQueuedCompletedTracker
 {
-    private readonly IBusConfiguration _config = config;
-
     public override TimeSpan? Interval =>
-        _config.QueueConfiguration?.CleanInterval;
+        config.QueueConfiguration?.CleanInterval;
 }
 
 public interface ICleanQueuedCompletedTask : IBaseTask;
@@ -28,16 +27,12 @@ public class CleanQueuedCompletedTask(
     ISystemClock clock)
     : ICleanQueuedCompletedTask
 {
-    private readonly ISystemClock _clock = clock;
-    private readonly IBusDataAccess _dataAccess = dataAccess;
-    private readonly IBusConfiguration _config = configuration;
-
-    public async Task<bool> RunOne()
+    public async Task<bool> RunOne(CancellationToken cancellationToken = default)
     {
-        var config = _config.QueueConfiguration;
-        if (config is null || config.CleanCompleted == false) return false;
-        var olderThan = _clock.UtcNow.Subtract(config.CleanCompleteAge);
-        var rows = await _dataAccess.CleanQueueCompleted(config.QueueName, olderThan, config.CleanMaxRows);
+        var config = configuration.QueueConfiguration;
+        if (config is null || !config.CleanCompleted) return false;
+        var olderThan = clock.UtcNow.Subtract(config.CleanCompleteAge);
+        var rows = await dataAccess.CleanQueueCompleted(config.QueueName, olderThan, config.CleanMaxRows);
         return rows != 0;
     }
 }

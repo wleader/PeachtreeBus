@@ -7,6 +7,7 @@ using PeachtreeBus.Subscriptions;
 using PeachtreeBus.Telemetry;
 using PeachtreeBus.Testing;
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace PeachtreeBus.Core.Tests.Subscriptions;
@@ -14,18 +15,17 @@ namespace PeachtreeBus.Core.Tests.Subscriptions;
 [TestClass]
 public class ProcessSubscribedTaskFixture
 {
-    private ProcessSubscribedTask _task = default!;
+    private ProcessSubscribedTask _task = null!;
     private readonly Mock<IBusDataAccess> _dataAccess = new();
-    private readonly Mock<IBusConfiguration> _busConfiguration = new();
     private readonly Mock<IMeters> _meters = new();
     private readonly Mock<ISubscribedPipelineInvoker> _invoker = new();
     private readonly Mock<ISubscribedReader> _reader = new();
-    private readonly FakeClock _clock = new();
+    private readonly MockSystemClock _clock = new();
 
-    private SubscribedContext? _context;
+    private SubscribedContext _context = null!;
 
-    private bool _savepointCreated = false;
-    private bool _pipelineInvoked = false;
+    private bool _savepointCreated;
+    private bool _pipelineInvoked;
 
     [TestInitialize]
     public void Initialize()
@@ -33,7 +33,6 @@ public class ProcessSubscribedTaskFixture
         _reader.Reset();
         _invoker.Reset();
         _meters.Reset();
-        _busConfiguration.Reset();
         _dataAccess.Reset();
         _clock.Reset();
 
@@ -50,10 +49,10 @@ public class ProcessSubscribedTaskFixture
                 Assert.IsTrue(_savepointCreated, "Savepoint was not created before invoking the pipeline.");
                 _pipelineInvoked = true;
             });
-        _busConfiguration.Given_SubscriptionConfiguration();
+
         _dataAccess.DisallowTransactions();
         _context = TestData.CreateSubscribedContext();
-        _reader.Setup(r => r.GetNext(TestData.DefaultSubscriberId))
+        _reader.Setup(r => r.GetNext())
             .ReturnsAsync(() => _context);
         _reader.Setup(r => r.Complete(_context))
             .Callback(() =>
@@ -63,9 +62,8 @@ public class ProcessSubscribedTaskFixture
 
         _task = new(
             FakeLog.Create<ProcessSubscribedTask>(),
-            _clock,
+            _clock.Object,
             _reader.Object,
-            _busConfiguration.Object,
             _meters.Object,
             _dataAccess.Object,
             _invoker.Object);
@@ -81,9 +79,20 @@ public class ProcessSubscribedTaskFixture
     [TestMethod]
     public async Task Given_NoPendingMessages_When_DoWork_Then_ReturnFalse()
     {
-        _reader.Setup(r => r.GetNext(It.IsAny<SubscriberId>()))
-            .ReturnsAsync((SubscribedContext)null!);
+        _reader.Setup(r => r.GetNext())
+            .ReturnsAsync(new NoResult<SubscribedContext>());
         Assert.IsFalse(await _task.RunOne());
+    }
+
+    [TestMethod]
+    public async Task Given_UnusableMessage_When_DoWork_Then_FailImmediately_And_ReturnFalse()
+    {
+        var unusable = new UnusableResult<SubscribedContext>("unusable", _context);
+        _reader.Setup(r => r.GetNext())
+            .ReturnsAsync(unusable);
+        Assert.IsTrue(await _task.RunOne());
+        _reader.Verify(r => r.FailImmediately(unusable), Times.Once);
+        _dataAccess.VerifyNoOtherCalls();
     }
 
     [TestMethod]
@@ -100,33 +109,33 @@ public class ProcessSubscribedTaskFixture
         using var listener = new TestActivityListener(ActivitySources.Messaging);
         Assert.IsTrue(await _task.RunOne());
         var activity = listener.ExpectOneCompleteActivity();
-        ReceiveActivityFixture.AssertActivity(activity, _context!, _clock.UtcNow);
+        ReceiveActivityFixture.AssertActivity(activity, _context, _clock.UtcNow);
     }
 
     [TestMethod]
     public async Task Given_AMessage_When_DoWork_Then_CreatesSavepoint_And_InvokesPipeline_And_Completes()
     {
         Assert.IsTrue(await _task.RunOne());
-        _reader.Verify(r => r.GetNext(TestData.DefaultSubscriberId), Times.Once);
+        _reader.Verify(r => r.GetNext(), Times.Once);
         _dataAccess.Verify(d => d.CreateSavepoint("BeforeSubscriptionHandler"), Times.Once);
-        _invoker.Verify(d => d.Invoke(_context!), Times.Once);
-        _reader.Verify(r => r.Complete(_context!), Times.Once);
+        _invoker.Verify(d => d.Invoke(_context), Times.Once);
+        _reader.Verify(r => r.Complete(_context), Times.Once);
     }
 
     [TestMethod]
     public async Task Given_PipelineThrows_When_DoWork_Then_RollsBackToSavepoint_And_ActivityHasException_And_MessageFails()
     {
         var ex = new TestException();
-        _invoker.Setup(i => i.Invoke(_context!))
+        _invoker.Setup(i => i.Invoke(_context))
             .ThrowsAsync(ex);
         using var listener = new TestActivityListener(ActivitySources.Messaging);
 
         Assert.IsTrue(await _task.RunOne());
-        _reader.Verify(r => r.GetNext(TestData.DefaultSubscriberId), Times.Once);
+        _reader.Verify(r => r.GetNext(), Times.Once);
         _dataAccess.Verify(d => d.CreateSavepoint("BeforeSubscriptionHandler"), Times.Once);
-        _invoker.Verify(d => d.Invoke(_context!), Times.Once);
+        _invoker.Verify(d => d.Invoke(_context), Times.Once);
         _dataAccess.Verify(d => d.RollbackToSavepoint("BeforeSubscriptionHandler"), Times.Once);
-        _reader.Verify(r => r.Fail(_context!, ex), Times.Once);
+        _reader.Verify(r => r.Fail(_context, ex), Times.Once);
 
         var activity = listener.ExpectOneCompleteActivity();
         activity.AssertException(ex);
@@ -136,7 +145,7 @@ public class ProcessSubscribedTaskFixture
     public async Task Given_PipelineThrows_And_RollbackThrows_When_DoWork_Then_ThrowsAggregateException()
     {
         var ex = new TestException();
-        _invoker.Setup(i => i.Invoke(_context!))
+        _invoker.Setup(i => i.Invoke(_context))
             .Callback(() => _pipelineInvoked = true)
             .ThrowsAsync(ex);
 
@@ -144,7 +153,7 @@ public class ProcessSubscribedTaskFixture
         _dataAccess.Setup(x => x.RollbackToSavepoint("BeforeSubscriptionHandler"))
             .Throws(rollbackException);
 
-        var thrown = await Assert.ThrowsExactlyAsync<AggregateException>(_task.RunOne);
+        var thrown = await Assert.ThrowsExactlyAsync<AggregateException>(() => _task.RunOne(CancellationToken.None));
         CollectionAssert.Contains(thrown.InnerExceptions, ex);
         CollectionAssert.Contains(thrown.InnerExceptions, rollbackException);
     }

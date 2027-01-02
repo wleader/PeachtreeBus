@@ -17,10 +17,17 @@ public abstract class TypeHandlerFixtureBase<TDataType, THandler>
         _parameter.Reset();
     }
 
-    protected void VerifySetValue(TDataType value, DbType expectedDbType, object? expectedValue)
+    protected void VerifySetValue(TDataType value, DbType? expectedDbType, object? expectedValue)
     {
         _handler.SetValue(_parameter.Object, value);
-        _parameter.VerifySet(p => p.DbType = expectedDbType, Times.Once);
+        if (expectedDbType.HasValue)
+        {
+            _parameter.VerifySet(p => p.DbType = expectedDbType.Value, Times.Once);
+        }
+        else
+        {
+            _parameter.VerifySet(p => p.DbType = It.IsAny<DbType>(), Times.Never);
+        }
         _parameter.VerifySet(p => p.Value = expectedValue, Times.Once);
     }
 

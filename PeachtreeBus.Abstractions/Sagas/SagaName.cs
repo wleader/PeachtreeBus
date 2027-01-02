@@ -1,5 +1,6 @@
 ﻿using PeachtreeBus.Exceptions;
 using PeachtreeBus.Serialization;
+using System.Globalization;
 using System.Text.Json.Serialization;
 
 namespace PeachtreeBus.Sagas;
@@ -17,7 +18,7 @@ public readonly record struct SagaName
     public SagaName(string value)
     {
         StringNotAllowedException.ThrowIfNotAllowed(
-            value, nameof(SagaName), AllowedCharacters);
+            value, nameof(SagaName), AllowedCharacters, CompareOptions.OrdinalIgnoreCase);
         _value = value;
     }
 

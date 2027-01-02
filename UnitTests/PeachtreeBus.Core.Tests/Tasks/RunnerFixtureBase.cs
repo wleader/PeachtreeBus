@@ -16,27 +16,27 @@ public abstract class RunnerFixtureBase<TRunner, TTask>
     where TRunner : Runner<TTask>
     where TTask : class, IBaseTask
 {
-    protected TRunner _testSubject = default!;
-    protected Mock<IBusDataAccess> _dataAccess = new();
-    protected Mock<ILogger<TRunner>> _log = new();
-    protected Mock<TTask> _task = new();
+    private TRunner _testSubject = null!;
+    protected readonly Mock<IBusDataAccess> _dataAccess = new();
+    protected readonly Mock<ILogger<TRunner>> _log = new();
+    protected readonly Mock<TTask> _task = new();
 
-    protected CancellationTokenSource _cts = new();
+    private CancellationTokenSource _cts = new();
 
     protected abstract TRunner CreateRunner();
 
     private readonly Queue<Func<Task<bool>>> _tasks = new();
-    private bool _dataConnected = false;
-    private bool _transactionStarted = false;
+    private bool _dataConnected;
+    private bool _transactionStarted;
 
     [TestInitialize]
-    public void Intitialize()
+    public void Initialize()
     {
         _log.Reset();
         _dataAccess.Reset();
         _task.Reset();
 
-        _task.Setup(t => t.RunOne()).Returns(() =>
+        _task.Setup(t => t.RunOne(It.IsAny<CancellationToken>())).Returns(() =>
          _tasks.TryDequeue(out var result)
                 ? result()
                 : Task.FromResult(false)
@@ -76,20 +76,20 @@ public abstract class RunnerFixtureBase<TRunner, TTask>
         _testSubject = CreateRunner();
     }
 
-    protected async Task CancelToken()
+    private async Task CancelToken()
     {
-        _cts.Cancel();
+        await _cts.CancelAsync();
         await Task.Delay(5);
     }
 
-    protected Task When_Run()
+    private Task When_Run()
     {
         _cts = new();
         var t = Task.Run(() => _testSubject.RunRepeatedly(_cts.Token));
         return t;
     }
 
-    protected async Task Then_TaskIsComplete(Task t)
+    private async Task Then_TaskIsComplete(Task t)
     {
         await t;
         Assert.IsTrue(t.IsCompleted);
@@ -126,15 +126,15 @@ public abstract class RunnerFixtureBase<TRunner, TTask>
     [TestMethod]
     [DataRow(1)]
     [DataRow(2)]
-    public async Task Given_WillRunNTimes_When_Run_Then_TransactionAreUsed(int runcount)
+    public async Task Given_WillRunNTimes_When_Run_Then_TransactionAreUsed(int runCount)
     {
-        Given_Tasks(() => RunNTimes(runcount));
+        Given_Tasks(() => RunNTimes(runCount));
         await When_Run();
-        // + 1 beacause it will begin a third time, but rollback 
-        _dataAccess.Verify(d => d.Reconnect(), Times.Exactly(runcount + 1));
-        _dataAccess.Verify(d => d.BeginTransaction(), Times.Exactly(runcount + 1));
-        _task.Verify(t => t.RunOne(), Times.Exactly(runcount + 1));
-        _dataAccess.Verify(d => d.CommitTransaction(), Times.Exactly(runcount));
+        // + 1 because it will begin a third time, but rollback
+        _dataAccess.Verify(d => d.Reconnect(), Times.Exactly(runCount + 1));
+        _dataAccess.Verify(d => d.BeginTransaction(), Times.Exactly(runCount + 1));
+        _task.Verify(t => t.RunOne(_cts.Token), Times.Exactly(runCount + 1));
+        _dataAccess.Verify(d => d.CommitTransaction(), Times.Exactly(runCount));
         _dataAccess.Verify(d => d.RollbackTransaction(), Times.Once);
     }
 
@@ -145,7 +145,7 @@ public abstract class RunnerFixtureBase<TRunner, TTask>
         await When_Run();
         _dataAccess.Verify(d => d.Reconnect(), Times.Once);
         _dataAccess.Verify(d => d.BeginTransaction(), Times.Once);
-        _task.Verify(t => t.RunOne(), Times.Once);
+        _task.Verify(t => t.RunOne(_cts.Token), Times.Once);
         _dataAccess.Verify(d => d.CommitTransaction(), Times.Never);
         _dataAccess.Verify(d => d.RollbackTransaction(), Times.Once);
     }
@@ -188,7 +188,7 @@ public abstract class RunnerFixtureBase<TRunner, TTask>
         await When_Run();
         _dataAccess.Verify(d => d.Reconnect(), Times.Exactly(2));
         _dataAccess.Verify(d => d.BeginTransaction(), Times.Exactly(2));
-        _task.Verify(t => t.RunOne(), Times.Exactly(2));
+        _task.Verify(t => t.RunOne(_cts.Token), Times.Exactly(2));
         _dataAccess.Verify(d => d.CommitTransaction(), Times.Once);
         _dataAccess.Verify(d => d.RollbackTransaction(), Times.Once);
     }
@@ -202,7 +202,7 @@ public abstract class RunnerFixtureBase<TRunner, TTask>
 
         _dataAccess.Verify(d => d.Reconnect(), Times.Once);
         _dataAccess.Verify(d => d.BeginTransaction(), Times.Never);
-        _task.Verify(t => t.RunOne(), Times.Never);
+        _task.Verify(t => t.RunOne(It.IsAny<CancellationToken>()), Times.Never);
         _dataAccess.Verify(d => d.CommitTransaction(), Times.Never);
         _dataAccess.Verify(d => d.RollbackTransaction(), Times.Once);
     }
@@ -216,7 +216,7 @@ public abstract class RunnerFixtureBase<TRunner, TTask>
 
         _dataAccess.Verify(d => d.Reconnect(), Times.Once);
         _dataAccess.Verify(d => d.BeginTransaction(), Times.Once);
-        _task.Verify(t => t.RunOne(), Times.Never);
+        _task.Verify(t => t.RunOne(It.IsAny<CancellationToken>()), Times.Never);
         _dataAccess.Verify(d => d.CommitTransaction(), Times.Never);
         _dataAccess.Verify(d => d.RollbackTransaction(), Times.Once);
     }
@@ -231,7 +231,7 @@ public abstract class RunnerFixtureBase<TRunner, TTask>
 
         _dataAccess.Verify(d => d.Reconnect(), Times.Once);
         _dataAccess.Verify(d => d.BeginTransaction(), Times.Once);
-        _task.Verify(t => t.RunOne(), Times.Once);
+        _task.Verify(t => t.RunOne(_cts.Token), Times.Once);
         _dataAccess.Verify(d => d.CommitTransaction(), Times.Once);
         _dataAccess.Verify(d => d.RollbackTransaction(), Times.Once);
     }

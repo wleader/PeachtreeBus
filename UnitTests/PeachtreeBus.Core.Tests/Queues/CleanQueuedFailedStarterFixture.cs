@@ -10,18 +10,17 @@ public class CleanQueuedFailedStarterFixture : StarterFixtureBase<
     CleanQueuedFailedStarter,
     ICleanQueuedFailedRunner,
     ICleanQueuedFailedTracker,
-    IAlwaysOneEstimator,
-    IScheduledTaskCounter>
+    IAlwaysOneEstimator>
 {
-    public override CleanQueuedFailedStarter CreateStarter()
+    protected override CleanQueuedFailedStarter CreateStarter()
     {
         return new(
-            _log.Object,
-            _scopeFactory.Object,
-            _tasks.Object,
-            _tracker.Object,
-            _taskCounter.Object,
-            _estimator.Object,
-            _dataAccess.Object);
+            Log.Object,
+            ScopeFactory.Object,
+            Tasks.Object,
+            Tracker.Object,
+            TaskCounter,
+            Estimator.Object,
+            DataAccess.Object);
     }
 }

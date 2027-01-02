@@ -1,0 +1,76 @@
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using PeachtreeBus.DataAccessTests.BusDataAccess;
+
+namespace PeachtreeBus.MsSql.DataAccessTests.Data;
+
+[TestClass]
+public class MsSqlCleanCompletedQueueMessagesFixture : CleanCompletedQueueMessagesFixture;
+
+[TestClass]
+public class MsSqlQueueAddMessageFixture : QueueAddMessageFixture;
+
+[TestClass]
+public class MsSqlSubscriptionMessageUpdateFixture : SubscriptionMessageUpdateFixture;
+
+[TestClass]
+public class MsSqlCleanQueueFailedFixture : CleanQueueFailedFixture;
+
+[TestClass]
+public class MsSqlCleanSubscribedCompletedFixture : CleanSubscribedCompletedFixture;
+
+[TestClass]
+public class MsSqlCleanSubscribedFailedFixture : CleanSubscribedFailedFixture;
+
+[TestClass]
+public class MsSqlEstimateQueuePendingFixture : EstimateQueuePendingFixture;
+
+[TestClass]
+public class MsSqlEstimateSubscribedPendingFixture : EstimateSubscribedPendingFixture;
+
+[TestClass]
+public class MsSqlExpireSubscriptionsFixture : ExpireSubscriptionsFixture;
+
+[TestClass]
+public class MsSqlPublishFixture : PublishFixture;
+
+[TestClass]
+public class MsSqlQueueMessageCompleteFixture : QueueMessageCompleteFixture;
+
+[TestClass]
+public class MsSqlQueueMessageFailedFixture : QueueMessageFailedFixture;
+
+[TestClass]
+public class MsSqlQueueMessageGetPendingFixture : QueueMessageGetPendingFixture;
+
+[TestClass]
+public class MsSqlQueueMessageUpdateFixture : QueueMessageUpdateFixture;
+
+[TestClass]
+public class MsSqlSagaInsertFixture : SagaInsertFixture;
+
+[TestClass]
+public class MsSqlSagaDeleteFixture : SagaDeleteFixture;
+
+[TestClass]
+public class MsSqlSagaUpdateFixture : SagaUpdateFixture;
+
+[TestClass]
+public class MsSqlSagaGetFixture : SagaGetFixture;
+
+[TestClass]
+public class MsSqlSubscriptionExpireMessagesFixture : SubscriptionExpireMessagesFixture;
+
+[TestClass]
+public class MsSqlSubscribeFixture : SubscribeFixture;
+
+[TestClass]
+public class MsSqlUnsubscribeFixture : UnsubscribeFixture;
+
+[TestClass]
+public class MsSqlSubscriptionMessageCompleteFixture : SubscriptionMessageCompleteFixture;
+
+[TestClass]
+public class MsSqlSubscriptionMessageGetPendingFixture : SubscriptionMessageGetPendingFixture;
+
+[TestClass]
+public class MsSqlSubscriptionMessageFailedFixture : SubscriptionMessageFailedFixture;

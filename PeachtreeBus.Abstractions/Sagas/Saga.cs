@@ -15,15 +15,15 @@ public abstract class Saga<TSagaData> where TSagaData : class, new()
     /// <summary>
     /// Holds Arbitrary data that will be persisted between saga message handlers.
     /// </summary>
-    public TSagaData Data { get; set; } = new TSagaData();
+    public TSagaData Data { get; set; } = new();
 
     /// <summary>
-    /// Saga Handler code will set this to true to inform the bus that the saga is compelte, and persisted data may be discarded.
+    /// Saga Handler code will set this to true to inform the bus that the saga is complete, and persisted data may be discarded.
     /// </summary>
-    public bool SagaComplete { get; set; } = false;
+    public bool SagaComplete { get; set; }
 
     /// <summary>
-    /// Each message that a saga will handle must be convertable to a saga key.
+    /// Each message that a saga will handle must be convertible to a saga key.
     /// This is used to map any given message to an instance of the persisted saga data.
     /// Two related messages should produce the same key, allowing the bus to use the same
     /// saga data instance for both messages.

@@ -78,10 +78,8 @@ public class BaseRegisterComponentsFixture
         VerifySingletonRegistered<IMeters, Meters>();
         VerifySingletonRegistered<IAlwaysRunTracker, AlwaysRunTracker>();
         VerifyScopedRegistered<IShareObjectsBetweenScopes, ShareObjectsBetweenScopes>();
-        VerifySingletonRegistered<IDapperTypesHandler, DapperTypesHandler>();
-        VerifyScopedRegistered<IBusDataAccess, DapperDataAccess>();
+        VerifySingletonRegistered<ISqlMapper, SqlMapper>();
         VerifyScopedRegistered<IDapperMethods, DapperMethods>();
-        VerifyScopedRegistered<ISqlConnectionFactory, SqlConnectionFactory>();
         VerifySingletonRegistered<IProvideDbConnectionString, ProvideDbConnectionString>();
         VerifySingletonRegistered<IRunStartupTasks, RunStarupTasks>();
         VerifyScopedRegistered<IStarters, Starters>();
@@ -142,6 +140,8 @@ public class BaseRegisterComponentsFixture
         VerifyScopedRegistered<ISubscribedPipelineFactory, SubscribedPipelineFactory>();
         VerifyScopedRegistered<ISubscribedPipeline, SubscribedPipeline>();
         VerifyScopedRegistered<ISubscribedPipelineFinalStep, SubscribedPipelineFinalStep>();
+        VerifySingletonRegistered<ISubscriptionData, SubscriptionData>();
+        VerifyScopedRegistered<ISubscriptionManager, SubscriptionManager>();
     }
 
     private static BusConfiguration CreateBusConfiguration(bool useDefault)
@@ -159,8 +159,7 @@ public class BaseRegisterComponentsFixture
             },
             SubscriptionConfiguration = new()
             {
-                SubscriberId = new(),
-                Topics = [],
+                Subscriptions = [],
                 UseDefaultRetryStrategy = useDefault,
                 UseDefaultFailedHandler = useDefault,
             }
@@ -229,9 +228,9 @@ public class BaseRegisterComponentsFixture
     [TestMethod]
     public void Given_AssembliesList_When_Register_Then_FindableTypesAreRegistered()
     {
-        List<Assembly> _assembliesToScan = [typeof(QueueMessage1).Assembly];
+        List<Assembly> assembliesToScan = [typeof(QueueMessage1).Assembly];
 
-        _registerComponents.Register(_basicConfiguration, _assembliesToScan);
+        _registerComponents.Register(_basicConfiguration, assembliesToScan);
 
         VerifyScopedCollection<IPublishPipelineStep>([typeof(PublishPipelineStep1), typeof(PublishPipelineStep2)]);
         VerifyScopedCollection<ISendPipelineStep>([typeof(SendPipelineStep1), typeof(SendPipelineStep2)]);

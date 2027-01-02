@@ -2,6 +2,7 @@
 using PeachtreeBus.Data;
 using PeachtreeBus.Tasks;
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace PeachtreeBus.Subscriptions;
@@ -14,39 +15,29 @@ public class UpdateSubscriptionsTracker(
     : IntervalRunTracker(clock)
     , IUpdateSubscriptionsTracker
 {
-    private readonly IBusConfiguration _config = config;
-
     // divide by two so that we update the subscriptions well
     // before they expire.
     public override TimeSpan? Interval =>
-        _config.SubscriptionConfiguration is null
+        config.SubscriptionConfiguration is null
             ? null
-            : _config.SubscriptionConfiguration.Lifespan / 2;
+            : config.SubscriptionConfiguration.Lifespan / 2;
 }
 
 public interface IUpdateSubscriptionsTask : IBaseTask;
 
 public class UpdateSubscriptionsTask(
-    IBusDataAccess dataAccess,
-    IBusConfiguration configuration,
-    ISystemClock clock)
+    ISubscriptionManager manager)
     : IUpdateSubscriptionsTask
 {
-    private readonly IBusDataAccess _dataAccess = dataAccess;
-    private readonly ISystemClock _clock = clock;
-    private readonly IBusConfiguration _config = configuration;
-    private bool _taskComplete = false;
-    public async Task<bool> RunOne()
+    private bool _taskComplete;
+    public async Task<bool> RunOne(CancellationToken cancellationToken = default)
     {
-        var config = _config.SubscriptionConfiguration;
-        if (_taskComplete || config is null) return false;
-        var until = _clock.UtcNow.Add(config.Lifespan);
-        foreach (var topic in config.Topics)
+        if (_taskComplete || manager.CurrentSubscriptions.Count == 0)
+            return false;
+        
+        foreach (var subscription in manager.CurrentSubscriptions)
         {
-            await _dataAccess.Subscribe(
-                config.SubscriberId,
-                topic,
-                until);
+            await manager.Refresh(subscription);
         }
         _taskComplete = true;
         return true;

@@ -1,16 +1,9 @@
-﻿<Assembly xmlns="http://tempuri.org/LogMessages.xsd" assemblyId="1" exludeFromCodeCoverage="false">
+﻿<Assembly xmlns="http://tempuri.org/LogMessages.xsd" assemblyId="1" excludeFromCodeCoverage="false">
     <Usings>
         <Using>PeachtreeBus.Data</Using>
         <Using>PeachtreeBus.Sagas</Using>
         <Using>PeachtreeBus.ClassNames</Using>
     </Usings>
-    <Namespace name="PeachtreeBus.Data" namespaceId="2">
-        <Class name="DapperDataAccess" classId="1">
-            <Event name="DataAccessError" level="Error" exception="true" eventId="1">
-                There was an exception interacting with the database. Method: {Method:string}.
-            </Event>
-        </Class>
-    </Namespace>
     <Namespace name="PeachtreeBus.Queues" namespaceId="3">
         <Class name="QueueReader" classId="1">
             <Event name="HeaderNotDeserializable" level="Warning" eventId="1">
@@ -37,6 +30,9 @@
             <Event name="SavingSagaData" level="Information" eventId="8">
                 Saving saga data for {SagaName:SagaName} - {SagaKey:SagaKey}.
             </Event>
+            <Event name="HeaderDeserializeException" level="Warning" eventId="9" exception="true">
+                Headers could not be deserialized for message {MessageId:UniqueIdentity} from queue {QueueName:QueueName}.
+            </Event>
         </Class>
         <Class name="QueuePipelineFinalStep" classId="2">
             <Event name="LoadingSaga" eventId="1">
@@ -57,7 +53,7 @@
         </Class>
         <Class name="QueueFailures" classId="3">
             <Event name="NoHandler" level="Error" exception="true" eventId="1">
-                No implemenation of IHandleFailedQueueMessages was available. You can register DefaultFailedQueueMessageHandler with your dependency injection provider to disable this message.
+                No implementation of IHandleFailedQueueMessages was available. You can register DefaultFailedQueueMessageHandler with your dependency injection provider to disable this message.
             </Event>
             <Event name="HandlerThrow" level="Error" exception="true" eventId="2">
                 Failed Queue Message Handler {HandlerType:Type} threw an exception while handling a message of type {MessageType:Type}. Database will be rolled back.
@@ -80,7 +76,7 @@
     </Namespace>
     <Namespace name="PeachtreeBus.Subscriptions" namespaceId="4">
         <Class name="SubscribedPipelineFinalStep" classId="1">
-            <!-- these log messages moved. Retaining class element to reserve class Id. -->
+            <!-- these log messages moved. Retaining class element to reserve class ID. -->
         </Class>
         <Class name="SubscribedReader" classId="2">
             <Event name="MessageFailed" level="Warning" eventId="1">
@@ -98,10 +94,13 @@
             <Event name="MessageWillBeRetried" level="Warning" eventId="5">
                 Message {MessageId:UniqueIdentity} from Subscriber {SubscriberId:SubscriberId} will be retried after {NotBefore:DateTime}.
             </Event>
+            <Event name="HeaderDeserializeException" level="Warning" eventId="6" exception="true">
+                Message {MessageId:UniqueIdentity} for Subscriber {SubscriberId:SubscriberId} has failed and will not be retried.
+            </Event>
         </Class>
         <Class name="SubscribedFailures" classId="3">
             <Event name="NoHandler" level="Error" exception="true" eventId="1">
-                No implemenation of IHandleFailedSubscribedMessages was available. You can register DefaultFailedSubscribedMessageHandler with your dependency injection provider to disable this message.
+                No implementation of IHandleFailedSubscribedMessages was available. You can register DefaultFailedSubscribedMessageHandler with your dependency injection provider to disable this message.
             </Event>
             <Event name="HandlerThrow" level="Error" exception="true" eventId="2">
                 Failed Subscribed Message Handler {HandlerType:Type} threw an exception while handling a message of type {MessageType:Type}. Database will be rolled back.
@@ -112,7 +111,7 @@
         </Class>
         <Class name="ProcessSubscribedTask" classId="4">
             <Event name="MessageHandlerException" level="Warning" exception="true" eventId="1">
-                There was an exception while processing message {MessageId:UniqueIdentity} for subscriber {SusbscriberId:SubscriberId}.
+                There was an exception while processing message {MessageId:UniqueIdentity} for subscriber {SubscriberId:SubscriberId}.
             </Event>
             <Event name="ProcessingMessage" level="Debug" eventId="1">
                 Processing message {MessageId:UniqueIdentity} for subscriber {SubscriberId:SubscriberId}.
@@ -149,13 +148,6 @@
         <Class name="Starter" classId="3" genericArgs="TRunner" genericConstraint="where TRunner : class, IRunner">
             <Event name="StarterException" level="Error" exception="true" eventId="1">
                 There was an exception while estimating how many runners to start. No runners will be started. Starter: {StarterType:Type}.
-            </Event>
-        </Class>
-    </Namespace>
-    <Namespace name="PeachtreeBus.Management" namespaceId="7">
-        <Class name="ManagementDataAccess" classId="1">
-            <Event name="DataAccessError" level="Error" exception="true" eventId="1">
-                There was an exception interacting with the database. Method: {Method:string}.
             </Event>
         </Class>
     </Namespace>

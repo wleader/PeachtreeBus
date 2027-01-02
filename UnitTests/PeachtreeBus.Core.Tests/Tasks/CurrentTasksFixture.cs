@@ -30,8 +30,10 @@ public class CurrentTasksFixture
     public void Given_New_When_Add_Then_CountIncreases()
     {
         var before = _tasks.Count;
-        _tasks.Add(Task.Delay(1));
+        var tcs = new TaskCompletionSource();
+        _tasks.Add(tcs.Task);
         Then_TaskCountIs(before + 1);
+        tcs.SetResult();
     }
 
     [TestMethod]
@@ -47,22 +49,27 @@ public class CurrentTasksFixture
     }
 
     [TestMethod]
-    public async Task Given_MultipleAddedTask_And_WhenAll_When_AllTasksCompleted_Then_AllCompleted()
+    public async Task Given_MultipleTasks_Then_WhenAllDoesNotCompleteUntilAllAreComplete()
     {
+        // have multiple tasks in the list.
         var source = new TaskCompletionSource();
         _tasks.Add(source.Task);
         var source2 = new TaskCompletionSource();
         _tasks.Add(source2.Task);
 
+        // start a task that returns when they are all complete.
         var actual = _tasks.WhenAll();
         Assert.AreNotEqual(Task.CompletedTask, actual);
-        source.SetResult();
-        await Task.Delay(10);
-        Assert.IsFalse(actual.IsCompleted);
-        source2.SetResult();
-        await Task.Delay(10);
-        Assert.IsTrue(actual.IsCompleted);
-        await actual;
+        
+        source.SetResult(); // Complete only one task.
+        await Task.Delay(10); // give things time to run.
+        Assert.IsFalse(actual.IsCompleted); // The WhenAll task is not complete yet
+        
+        source2.SetResult(); // complete the remaining task.
+        await Task.Delay(10); // give things time to run.
+        Assert.IsTrue(actual.IsCompleted); // Rhe WhenAll Task is complete
+        
+        await actual; // cleanup.
     }
 
     [TestMethod]

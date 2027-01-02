@@ -1,0 +1,53 @@
+﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using PeachtreeBus.Core.Tests.Fakes;
+using PeachtreeBus.Data;
+using PeachtreeBus.DataAccessTests;
+using PeachtreeBus.DatabaseSharing;
+using PeachtreeBus.DatabaseTesting;
+using PeachtreeBus.DatabaseTesting.MsSql;
+using PeachtreeBus.DatabaseTesting.TestDatabase;
+using PeachtreeBus.Errors;
+using PeachtreeBus.Management;
+using PeachtreeBus.Serialization;
+
+namespace PeachtreeBus.MsSql.DataAccessTests;
+
+[TestClass]
+public static class AssemblyInitialize
+{
+    [AssemblyInitialize]
+    public static void Initialize(TestContext _)
+    {
+        TestServices.Initialize(c =>
+        {
+            c.AddFakeLogging();
+            c.AddScoped<IManagementDataAccess, MsSqlManagementDataAccess>();
+            c.AddScoped<IBusDataAccess, MsSqlBusDataAccess>();
+            c.AddScoped<ISharedDatabase, SharedDatabase>();
+            c.AddSingleton<IDbConnectionFactory, MsSqlConnectionFactory>();
+            c.AddSingleton<IProvideDbConnectionString, ProvideDbConnectionString>();
+            c.AddScoped<IDapperMethods, DapperMethods>();
+            c.AddSingleton<ISqlMapper, SqlMapper>();
+            c.AddSingleton<IDapperTypesHandler, MsSqlDapperTypesHandler>();
+            c.AddSingleton<ISerializer, DefaultSerializer>();
+            c.AddTransient<ICircuitBreakerProvider, FakeBreakerProvider>();
+            c.AddTransient<ITestDataAccess, MsSqlTestDataAccess>();
+            c.AddSingleton<ITestConfig, TestConfig>();
+            MsSqlTestComponents.Register(c);
+        });
+        
+        // This forces the Dapper Type Handlers to get registered.
+        TestServices.GetService<IDapperTypesHandler>().Configure();
+        
+        var initializer =  TestServices.GetService<IInitializeDatabaseService>();
+        initializer.Initialize();
+    }
+
+    [AssemblyCleanup]
+    public static void Cleanup(TestContext _)
+    {
+        var initializer =  TestServices.GetService<IInitializeDatabaseService>();
+        initializer.Cleanup();
+    }
+}

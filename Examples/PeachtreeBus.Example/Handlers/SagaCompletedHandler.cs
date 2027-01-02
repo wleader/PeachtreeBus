@@ -1,10 +1,10 @@
 ﻿using Microsoft.Extensions.Logging;
 using PeachtreeBus.Example.Data;
 using PeachtreeBus.Example.Messages;
-using PeachtreeBus.Example.Subsciptions;
 using PeachtreeBus.Queues;
 using PeachtreeBus.Subscriptions;
 using System.Threading.Tasks;
+using PeachtreeBus.Example.Subscriptions;
 
 namespace PeachtreeBus.Example.Handlers
 {

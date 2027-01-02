@@ -1,31 +1,35 @@
-﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+﻿using System.Collections.Generic;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
-using PeachtreeBus.Core.Tests.Fakes;
 using PeachtreeBus.Core.Tests.Tasks;
 using PeachtreeBus.Subscriptions;
+using PeachtreeBus.Testing.Subscriptions;
 
 namespace PeachtreeBus.Core.Tests.Subscriptions;
 
 [TestClass]
 public class ProcessSubscribedEstimatorFixture : ProcessEstimatorFixtureBase<ProcessSubscribedEstimator>
 {
+    private readonly MockSubscriptionData _subscriptionData = new();
+    
     [TestInitialize]
-    public void Intialize()
+    public void Initialize()
     {
         _dataAccess.Reset();
-        _busConfiguration.Reset();
-        _estimator = new(_dataAccess.Object, _busConfiguration.Object);
+        _subscriptionData.Reset();
+        _estimator = new(_dataAccess.Object, _subscriptionData.Object);
     }
 
-    protected override void Given_Configuration() => _busConfiguration.Given_SubscriptionConfiguration();
-    protected override void Given_NoConfiguration() => _busConfiguration.Given_NoSubscriptionConfiguration();
+    protected override void Given_Configuration() => _subscriptionData.Given_CurrentSubscriberIds([TestData.DefaultSubscriberId]);
+    protected override void Given_NoConfiguration() =>  _subscriptionData.Given_CurrentSubscriberIds([]);
     protected override void Given_DataAccessResult(long value) =>
-        _dataAccess.Setup(x => x.EstimateSubscribedPending(It.IsAny<SubscriberId>()))
+        _dataAccess.Setup(x => x.EstimateSubscribedPending(It.IsAny<IEnumerable<SubscriberId>>()))
             .ReturnsAsync(value);
     protected override void Given_DataAccessThrows<T>(T exception) =>
-        _dataAccess.Setup(x => x.EstimateSubscribedPending(It.IsAny<SubscriberId>())).ThrowsAsync(exception);
+        _dataAccess.Setup(x => x.EstimateSubscribedPending(It.IsAny<IEnumerable<SubscriberId>>())).ThrowsAsync(exception);
+
     protected override void VerifyDataAccessArguments() =>
         _dataAccess.Verify(d => d.EstimateSubscribedPending(
-            _busConfiguration.Object.SubscriptionConfiguration!.SubscriberId),
+            _subscriptionData.CurrentSubscriberIds),
             Times.Once);
 }

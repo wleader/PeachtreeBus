@@ -11,24 +11,16 @@ public class SubscriptionConfigurationFixture : BaseConfigurationFixture<Subscri
     protected override SubscriptionConfiguration CreateConfiguration(bool useDefaults) =>
         new()
         {
-            SubscriberId = AbstractionsTestData.DefaultSubscriberId,
-            Topics = [],
+            Subscriptions = [],
             UseDefaultFailedHandler = useDefaults,
             UseDefaultRetryStrategy = useDefaults,
         };
 
     [TestMethod]
-    public void Then_TopicsIsInit()
+    public void Then_SubscriptionsAreInit()
     {
-        List<Topic> expected = [];
-        CollectionAssert.AreEqual(expected, _config.Topics);
-    }
-
-    [TestMethod]
-    public void Then_SubscriberIdIsInit()
-    {
-        Assert.AreEqual(AbstractionsTestData.DefaultSubscriberId,
-            _config.SubscriberId);
+        List<Subscription> expected = [];
+        CollectionAssert.AreEqual(expected, _config.Subscriptions);
     }
 
     [TestMethod]

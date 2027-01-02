@@ -17,8 +17,6 @@ public abstract class Runner<TBaseTask>(
     TBaseTask task)
     where TBaseTask : IBaseTask
 {
-    protected readonly IBusDataAccess _dataAccess = dataAccess;
-    private readonly ILogger<Runner<TBaseTask>> _log = log;
     private readonly TBaseTask _task = task;
 
     public async Task RunRepeatedly(CancellationToken token)
@@ -29,30 +27,30 @@ public abstract class Runner<TBaseTask>(
             {
                 // while reconnecting sounds expensive, its actually not.
                 // the SqlClient library code does connection pooling for us.
-                _dataAccess.Reconnect();
-                _dataAccess.BeginTransaction();
-                var result = await _task.RunOne();
+                dataAccess.Reconnect();
+                dataAccess.BeginTransaction();
+                var result = await _task.RunOne(token);
 
                 if (result)
                 {
-                    _dataAccess.CommitTransaction();
+                    dataAccess.CommitTransaction();
                 }
                 else
                 {
-                    _dataAccess.RollbackTransaction();
+                    dataAccess.RollbackTransaction();
                     break;
                 }
             }
             catch (Exception e)
             {
-                _log.TaskException(e);
+                log.TaskException(e);
                 try
                 {
-                    _dataAccess.RollbackTransactionAfterException(e);
+                    dataAccess.RollbackTransactionAfterException(e);
                 }
                 catch (Exception rollbackEx)
                 {
-                    _log.RollbackFailed(rollbackEx);
+                    log.RollbackFailed(rollbackEx);
                 }
                 break;
             }

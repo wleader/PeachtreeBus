@@ -11,14 +11,14 @@ namespace PeachtreeBus.Core.Tests.Subscriptions
     [TestClass]
     public class SubscribedPipelineInvokerFixture
     {
-        private Mock<IScopeFactory> _scopeFactory = default!;
-        private Mock<ISharedDatabase> _sharedDatabase = default!;
+        private Mock<IScopeFactory> _scopeFactory = null!;
+        private Mock<ISharedDatabase> _sharedDatabase = null!;
         private readonly FakeServiceProviderAccessor _accessor = new(new());
-        private Mock<IShareObjectsBetweenScopes> _shareObjects = default!;
-        private Mock<ISubscribedPipelineFactory> _pipelineFactory = default!;
-        private Mock<ISubscribedPipeline> _pipeline = default!;
-        private SubscribedPipelineInvoker _invoker = default!;
-        private SubscribedContext _context = default!;
+        private Mock<IShareObjectsBetweenScopes> _shareObjects = null!;
+        private Mock<ISubscribedPipelineFactory> _pipelineFactory = null!;
+        private Mock<ISubscribedPipeline> _pipeline = null!;
+        private SubscribedPipelineInvoker _invoker = null!;
+        private SubscribedContext _context = null!;
         private readonly BusContextAccessor _contextAccessor = new();
 
         [TestInitialize]
@@ -78,7 +78,7 @@ namespace PeachtreeBus.Core.Tests.Subscriptions
 
             _sharedDatabase.SetupGet(db => db.DenyDispose).Returns(false);
 
-            // veryify that when the scope is disposed, the 
+            // verify that when the scope is disposed, the
             // shared database object will not dispose.
             _accessor.Mock.Setup(s => s.Dispose()).Callback(() =>
             {
@@ -156,7 +156,7 @@ namespace PeachtreeBus.Core.Tests.Subscriptions
             bool providerSet = false;
 
             _shareObjects.SetupSet(p => p.SharedDatabase = It.IsAny<ISharedDatabase>())
-                .Callback<ISharedDatabase>((db) => providerSet = true);
+                .Callback<ISharedDatabase>(_ => providerSet = true);
 
             _accessor.Add(_pipelineFactory.Object, () => Assert.IsTrue(providerSet));
 

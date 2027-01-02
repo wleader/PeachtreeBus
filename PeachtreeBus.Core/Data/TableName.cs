@@ -1,5 +1,5 @@
-﻿using PeachtreeBus.Exceptions;
-using PeachtreeBus.Sagas;
+﻿using System.Globalization;
+using PeachtreeBus.Exceptions;
 
 namespace PeachtreeBus.Data;
 
@@ -7,15 +7,13 @@ public readonly record struct TableName
 {
     public const string AllowedCharacters = "abcdefghijklmnopqrstuvwxyz0123456789_";
 
-    private readonly string _value;
-    
-    public string Value => _value
-        ?? throw new NotInitializedException(typeof(TableName));
+    public string Value => field
+                           ?? throw new NotInitializedException(typeof(TableName));
 
     public TableName(string value)
     {
-        _value = StringNotAllowedException.ThrowIfNotAllowed(
-            value, nameof(TableName), AllowedCharacters);
+        Value = StringNotAllowedException.ThrowIfNotAllowed(
+            value, nameof(TableName), AllowedCharacters, CompareOptions.OrdinalIgnoreCase);
     }
 
     public override string ToString() => Value;

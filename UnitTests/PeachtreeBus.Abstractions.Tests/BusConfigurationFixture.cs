@@ -1,6 +1,5 @@
 ﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
 using PeachtreeBus.Data;
-using PeachtreeBus.Subscriptions;
 
 namespace PeachtreeBus.Abstractions.Tests;
 
@@ -8,7 +7,7 @@ namespace PeachtreeBus.Abstractions.Tests;
 public class BusConfigurationFixture
 {
     private const string ConnectionString = nameof(ConnectionString);
-    private readonly SchemaName Schema = new(nameof(Schema));
+    private readonly SchemaName _schema = new(nameof(_schema));
 
     [TestMethod]
     public void When_New_Then_RequiredAreCorrect()
@@ -16,11 +15,11 @@ public class BusConfigurationFixture
         var c = new BusConfiguration()
         {
             ConnectionString = ConnectionString,
-            Schema = Schema,
+            Schema = _schema,
         };
 
         Assert.AreEqual(ConnectionString, c.ConnectionString);
-        Assert.AreEqual(Schema, c.Schema);
+        Assert.AreEqual(_schema, c.Schema);
     }
 
     [TestMethod]
@@ -45,10 +44,9 @@ public class BusConfigurationFixture
         {
             QueueName = new("foo")
         };
-        var subsConfig = new SubscriptionConfiguration()
+        var subsConfig = new SubscriptionConfiguration
         {
-            SubscriberId = SubscriberId.New(),
-            Topics = []
+            Subscriptions = []
         };
         var pubsConfig = new PublishConfiguration();
 

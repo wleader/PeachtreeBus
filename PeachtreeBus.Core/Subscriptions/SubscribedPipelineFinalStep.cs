@@ -45,13 +45,13 @@ namespace PeachtreeBus.Subscriptions
                 // find the right method on the handler.
                 Type[] parameterTypes = [typeof(ISubscribedContext), messageType];
                 var handleMethod = handler.GetType().GetMethod("Handle", parameterTypes);
-                // A handler must have a Handle method, so GetMethod should never ruturn null
+                // A handler must have a Handle method, so GetMethod should never return null
                 // unless the interface changed.
                 handleMethod = UnreachableException.ThrowIfNull(handleMethod,
                     message: "IHandleSubscribedMessage<> must have a Handle method.");
 
                 // Invoke and await the method.
-                // should it have a seperate try-catch around this and treat it differently?
+                // should it have a separate try-catch around this and treat it differently?
                 // that would allow us to tell the difference between a problem in a handler, or if the problem was in the bus code.
                 // does that mater for the retry?
                 {
@@ -68,7 +68,7 @@ namespace PeachtreeBus.Subscriptions
 
             if (handlerCount < 1)
             {
-                // sanity check that the Depenency Injection container found at least one handler.
+                // sanity check that the Dependency Injection container found at least one handler.
                 // we shouldn't process a message that has no handlers.
                 throw new SubscribedMessageNoHandlerException(context.Data.MessageId,
                     context.SubscriberId,

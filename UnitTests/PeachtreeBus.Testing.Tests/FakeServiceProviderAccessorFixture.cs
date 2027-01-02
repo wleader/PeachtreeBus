@@ -30,7 +30,7 @@ public class FakeServiceProviderAccessorFixture
         }
         else
         {
-            Assert.ThrowsExactly<FakeServiceProviderAcccessorException>(() =>
+            Assert.ThrowsExactly<FakeServiceProviderAccessorException>(() =>
                 _ = _accessor.Object.ServiceProvider);
         }
     }

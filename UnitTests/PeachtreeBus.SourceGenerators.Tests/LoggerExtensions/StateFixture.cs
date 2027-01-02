@@ -69,8 +69,8 @@ public class StateFixture
         AssemblyType data = new()
         {
             assemblyId = 1,
-            exludeFromCodeCoverageSpecified = specified,
-            exludeFromCodeCoverage = value,
+            excludeFromCodeCoverageSpecified = specified,
+            excludeFromCodeCoverage = value,
         };
 
         _state.Initialize(data);

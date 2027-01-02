@@ -3,6 +3,7 @@ using Moq;
 using PeachtreeBus.Core.Tests.Fakes;
 using PeachtreeBus.Data;
 using PeachtreeBus.Queues;
+using PeachtreeBus.Testing;
 using System.Threading.Tasks;
 
 namespace PeachtreeBus.Core.Tests.Queues;
@@ -10,10 +11,10 @@ namespace PeachtreeBus.Core.Tests.Queues;
 [TestClass]
 public class CleanQueuedFailedTaskFixture
 {
-    private CleanQueuedFailedTask _task = default!;
+    private CleanQueuedFailedTask _task = null!;
     private readonly Mock<IBusConfiguration> _busConfiguration = new();
     private readonly Mock<IBusDataAccess> _dataAccess = new();
-    private readonly FakeClock _clock = new();
+    private readonly MockSystemClock _clock = new();
 
     [TestInitialize]
     public void Initialize()
@@ -25,7 +26,7 @@ public class CleanQueuedFailedTaskFixture
         _task = new(
             _busConfiguration.Object,
             _dataAccess.Object,
-            _clock);
+            _clock.Object);
     }
 
     [TestMethod]
@@ -64,7 +65,7 @@ public class CleanQueuedFailedTaskFixture
             c.QueueName, It.IsAny<UtcDateTime>(), It.IsAny<int>()))
             .ReturnsAsync(() => rowsCleaned);
         Assert.AreEqual(expectedResult, await _task.RunOne());
-        var expectedOlderThan = _clock.UtcNow.Subtract(c!.CleanFailedAge);
+        var expectedOlderThan = _clock.UtcNow.Subtract(c.CleanFailedAge);
         var expectedMaxRows = c.CleanMaxRows;
         _dataAccess.Verify(d => d.CleanQueueFailed(c.QueueName, expectedOlderThan, expectedMaxRows), Times.Once);
     }

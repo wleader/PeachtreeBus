@@ -45,12 +45,13 @@ namespace PeachtreeBus.Core.Tests.Sagas
 
         private class StillNotASaga : TotallyNotASaga { }
 
-        private class GenericNotASaga<T> { }
+        // ReSharper disable once UnusedTypeParameter
+        private class GenericNotASaga<T>;
 
         private class InheritsGenericNotASaga<T> : GenericNotASaga<T> { }
 
         /// <summary>
-        /// Proves when directly inehriting saga
+        /// Proves when directly inheriting saga
         /// </summary>
         [TestMethod]
         public void IsSubClassOfSaga_WhenDirectlySaga()
@@ -59,7 +60,7 @@ namespace PeachtreeBus.Core.Tests.Sagas
         }
 
         /// <summary>
-        /// proves when indirectly ineheriting saga
+        /// proves when indirectly inheriting saga
         /// </summary>
         [TestMethod]
         public void IsSubClassOfSaga_WhenIndirectlySaga()
@@ -87,7 +88,7 @@ namespace PeachtreeBus.Core.Tests.Sagas
         }
 
         /// <summary>
-        /// poves when not a start message
+        /// proves when not a start message
         /// </summary>
         [TestMethod]
         public void IsSagaStartHandler_WhenNotAStartMessage()

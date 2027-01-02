@@ -1,4 +1,6 @@
-﻿namespace PeachtreeBus.ScannableAssembly;
+﻿using System.Threading.Tasks;
+
+namespace PeachtreeBus.ScannableAssembly;
 
 public abstract class RunOnStartup : IRunOnStartup
 {

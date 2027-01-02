@@ -2,6 +2,7 @@
 using PeachtreeBus.ClassNames;
 using System;
 using System.Diagnostics.CodeAnalysis;
+using System.Threading;
 
 namespace PeachtreeBus.Core.Tests;
 
@@ -11,11 +12,12 @@ public class BusContextAccessorFixture
     private readonly BusContextAccessor _accessor = new();
 
     [ExcludeFromCodeCoverage(Justification = "Non Shipping Test Class")]
-    public class InvalidContext : IContext
+    private class InvalidContext : IContext
     {
-        public IServiceProvider? ServiceProvider => default;
-        public object Message => default!;
+        public IServiceProvider? ServiceProvider => null;
+        public object Message => null!;
         public ClassName MessageClass => default!;
+        public CancellationToken CancellationToken => CancellationToken.None; 
     }
 
     [TestMethod]

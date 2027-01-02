@@ -12,8 +12,8 @@ public abstract class IncomingPipelineInvoker<TInternalContext, TContext, TPipel
     : IIncomingPipelineInvoker<TInternalContext>
     where TInternalContext : Context, TContext
     where TContext : IContext
-    where TPipeline : IPipeline<TContext>
-    where TFactory : IPipelineFactory<TInternalContext, TContext, TPipeline>
+    where TPipeline : class, IPipeline<TContext>
+    where TFactory : class, IPipelineFactory<TInternalContext, TContext, TPipeline>
 {
     public async Task Invoke(TInternalContext context)
     {
@@ -36,11 +36,11 @@ public abstract class IncomingPipelineInvoker<TInternalContext, TContext, TPipel
         // connection will use the existing one.
 
         // the last piece of the puzzle is that the DI container will try to 
-        // dipose IDisposable things in the scope. We don't want it to dispose the
+        // dispose IDisposable things in the scope. We don't want it to dispose the
         // Shared DB, so we set the Shared DB to ignore the .Dispose call for the
         // duration of the scope.
 
-        ArgumentNullException.ThrowIfNull(context, nameof(context));
+        ArgumentNullException.ThrowIfNull(context);
 
         BusContextAccessor.Set(context);
 

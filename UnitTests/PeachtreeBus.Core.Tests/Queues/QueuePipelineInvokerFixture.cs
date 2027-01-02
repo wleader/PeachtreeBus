@@ -11,14 +11,14 @@ namespace PeachtreeBus.Core.Tests.Queues
     [TestClass]
     public class QueuePipelineInvokerFixture
     {
-        private Mock<IScopeFactory> _scopeFactory = default!;
-        private Mock<ISharedDatabase> _sharedDatabase = default!;
+        private Mock<IScopeFactory> _scopeFactory = null!;
+        private Mock<ISharedDatabase> _sharedDatabase = null!;
         private readonly FakeServiceProviderAccessor _accessor = new(new());
-        private Mock<IShareObjectsBetweenScopes> _shareObjects = default!;
-        private Mock<IQueuePipelineFactory> _pipelineFactory = default!;
-        private Mock<IQueuePipeline> _pipeline = default!;
-        private QueuePipelineInvoker _invoker = default!;
-        private QueueContext _context = default!;
+        private Mock<IShareObjectsBetweenScopes> _shareObjects = null!;
+        private Mock<IQueuePipelineFactory> _pipelineFactory = null!;
+        private Mock<IQueuePipeline> _pipeline = null!;
+        private QueuePipelineInvoker _invoker = null!;
+        private QueueContext _context = null!;
         private readonly BusContextAccessor _contextAccessor = new();
 
 
@@ -80,7 +80,7 @@ namespace PeachtreeBus.Core.Tests.Queues
 
             _sharedDatabase.SetupGet(db => db.DenyDispose).Returns(false);
 
-            // veryify that when the scope is disposed, the 
+            // verify that when the scope is disposed, the
             // shared database object will not dispose.
             _accessor.Mock.Setup(s => s.Dispose()).Callback(() =>
             {
@@ -158,7 +158,7 @@ namespace PeachtreeBus.Core.Tests.Queues
             bool providerSet = false;
 
             _shareObjects.SetupSet(p => p.SharedDatabase = It.IsAny<ISharedDatabase>())
-                .Callback<ISharedDatabase>((db) => providerSet = true);
+                .Callback<ISharedDatabase>(_ => providerSet = true);
 
             _accessor.Add(_pipelineFactory.Object, () => Assert.IsTrue(providerSet));
 

@@ -4,56 +4,54 @@ using Moq;
 using PeachtreeBus.Data;
 using PeachtreeBus.Tasks;
 using PeachtreeBus.Testing;
-using System.Collections.Generic;
+using System;
 using System.Threading;
 using System.Threading.Tasks;
+using PeachtreeBus.Core.Tests.Fakes;
 
 namespace PeachtreeBus.Core.Tests.Tasks;
 
-public abstract class StarterFixtureBase<TStarter, TRunner, TTracker, TEstimator, TCounter>
+public abstract class StarterFixtureBase<TStarter, TRunner, TTracker, TEstimator>
     where TStarter : Starter<TRunner>
     where TRunner : class, IRunner
     where TTracker : class, ITracker
     where TEstimator : class, IEstimator
-    where TCounter : class, ITaskCounter
 {
-    protected TStarter _starter = default!;
-    protected Mock<ILogger<TStarter>> _log = new();
-    protected Mock<IScopeFactory> _scopeFactory = new();
-    protected Mock<TTracker> _tracker = new();
-    protected FakeServiceProviderAccessor _accessor = new(new());
-    protected Mock<TRunner> _runner = new();
-    protected Mock<TCounter> _taskCounter = new();
-    protected Mock<TEstimator> _estimator = new();
-    protected Mock<IBusDataAccess> _dataAccess = new();
-    protected Mock<ICurrentTasks> _tasks = new();
+    private TStarter _starter = null!;
+    protected readonly Mock<ILogger<TStarter>> Log = new();
+    protected readonly Mock<IScopeFactory> ScopeFactory = new();
+    protected readonly Mock<TTracker> Tracker = new();
+    private readonly FakeServiceProviderAccessor _accessor = new(new());
+    private readonly Mock<TRunner> _runner = new();
+    protected readonly FakeTaskCounter TaskCounter = new();
+    protected readonly Mock<TEstimator> Estimator = new();
+    protected readonly Mock<IBusDataAccess> DataAccess = new();
+    protected readonly Mock<ICurrentTasks> Tasks = new();
 
-    protected List<Task> _runnerTasks = default!;
-    protected CancellationTokenSource _cts = default!;
+    private CancellationTokenSource _cts = null!;
     private bool _gotRunnerInstance;
 
-    private int _available;
     private int _estimate;
     private bool _shouldStart;
+    private int _workDone;
 
     [TestInitialize]
-    public virtual void Intialize()
+    public virtual void Initialize()
     {
-        _log.Reset();
-        _scopeFactory.Reset();
-        _tracker.Reset();
+        Log.Reset();
+        ScopeFactory.Reset();
+        Tracker.Reset();
         _accessor.Reset();
         _runner.Reset();
-        _taskCounter.Reset();
-        _estimator.Reset();
-        _dataAccess.Reset();
-        _tasks.Reset();
+        TaskCounter.Reset();
+        Estimator.Reset();
+        DataAccess.Reset();
+        Tasks.Reset();
 
-        _runnerTasks = [];
         _cts = new();
         _gotRunnerInstance = false;
 
-        _scopeFactory.Setup(x => x.Create())
+        ScopeFactory.Setup(x => x.Create())
             .Returns(() => _accessor.Object);
 
         _accessor.Add(() => _runner.Object, () => _gotRunnerInstance = true);
@@ -62,25 +60,22 @@ public abstract class StarterFixtureBase<TStarter, TRunner, TTracker, TEstimator
             .Callback(() => Assert.IsTrue(_gotRunnerInstance));
 
         _runner.Setup(r => r.RunRepeatedly(It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
+            .Returns(() => Task.FromResult(Guid.NewGuid()));
 
-        _tasks.Setup(t => t.Add(It.IsAny<Task>()))
-            .Callback<Task>(_runnerTasks.Add);
-
-        _taskCounter.Setup(x => x.Available())
-            .Returns(() => _available);
-
-        _estimator.Setup(x => x.EstimateDemand())
+        Estimator.Setup(x => x.EstimateDemand())
             .ReturnsAsync(() => _estimate);
 
         _shouldStart = true;
-        _tracker.SetupGet(x => x.ShouldStart)
+        _workDone = 0;
+        Tracker.SetupGet(x => x.ShouldStart)
             .Returns(() => _shouldStart);
+        Tracker.Setup(x => x.WorkDone())
+            .Callback(() => _workDone++);
 
         _starter = CreateStarter();
     }
 
-    public abstract TStarter CreateStarter();
+    protected abstract TStarter CreateStarter();
 
     [TestMethod]
     [DataRow(true, 0, 0, 0)]
@@ -101,7 +96,8 @@ public abstract class StarterFixtureBase<TStarter, TRunner, TTracker, TEstimator
         int estimate,
         int expectedRunnerCount)
     {
-        _available = available;
+        TaskCounter.Given_Available(available);
+        TaskCounter.Given_ExpectedTaskCount(expectedRunnerCount);
         _estimate = estimate;
         _shouldStart = shouldStart;
 
@@ -113,29 +109,27 @@ public abstract class StarterFixtureBase<TStarter, TRunner, TTracker, TEstimator
     [TestMethod]
     public async Task Given_ZeroAvailability_When_Start_Then_EstimateNotInvoked()
     {
-        _available = 0;
+        TaskCounter.Given_Available(0);
         _estimate = 1;
         _shouldStart = true;
         await When_Start();
-        _estimator.Verify(x => x.EstimateDemand(), Times.Never);
+        Estimator.Verify(x => x.EstimateDemand(), Times.Never);
     }
 
     [TestMethod]
     public async Task Given_ShouldStart_And_Available_And_Estimate_When_Start_Then_DataAccessIsResetFirst()
     {
-        _available = 1;
+        TaskCounter.Given_Available(1);
         _estimate = 1;
         _shouldStart = true;
         bool reconnected = false;
-        _dataAccess.Setup(x => x.Reconnect())
+        DataAccess.Setup(x => x.Reconnect())
             .Callback(() => reconnected = true);
-        _tracker.SetupGet(x => x.ShouldStart)
+        Tracker.SetupGet(x => x.ShouldStart)
             .Callback(() => Assert.IsTrue(reconnected))
             .Returns(true);
-        _taskCounter.Setup(x => x.Available())
-            .Callback(() => Assert.IsTrue(reconnected))
-            .Returns(1);
-        _estimator.Setup(x => x.EstimateDemand())
+        TaskCounter.AvailableCallback = () => Assert.IsTrue(reconnected);
+        Estimator.Setup(x => x.EstimateDemand())
             .Callback(() => Assert.IsTrue(reconnected))
             .ReturnsAsync(1);
 
@@ -147,10 +141,10 @@ public abstract class StarterFixtureBase<TStarter, TRunner, TTracker, TEstimator
     [TestMethod]
     public async Task Given_DataAccessThrows_When_Start_Then_ResultIsEmpty()
     {
-        _available = 1;
+        TaskCounter.Given_Available(1);
         _estimate = 1;
         _shouldStart = true;
-        _dataAccess.Setup(x => x.Reconnect()).Throws<TestException>();
+        DataAccess.Setup(x => x.Reconnect()).Throws<TestException>();
         await When_Start();
         _runner.Verify(r => r.RunRepeatedly(_cts.Token), Times.Never);
     }
@@ -158,10 +152,10 @@ public abstract class StarterFixtureBase<TStarter, TRunner, TTracker, TEstimator
     [TestMethod]
     public async Task Given_TrackerThrows_When_Start_Then_ResultIsEmpty()
     {
-        _available = 1;
+        TaskCounter.Given_Available(1);
         _estimate = 1;
         _shouldStart = true;
-        _tracker.SetupGet(x => x.ShouldStart).Throws<TestException>();
+        Tracker.SetupGet(x => x.ShouldStart).Throws<TestException>();
         await When_Start();
         _runner.Verify(r => r.RunRepeatedly(_cts.Token), Times.Never);
     }
@@ -169,10 +163,10 @@ public abstract class StarterFixtureBase<TStarter, TRunner, TTracker, TEstimator
     [TestMethod]
     public async Task Given_CounterThrows_When_Start_Then_ResultIsEmpty()
     {
-        _available = 1;
+        TaskCounter.Given_Available(1);
         _estimate = 1;
         _shouldStart = true;
-        _taskCounter.Setup(x => x.Available()).Throws<TestException>();
+        TaskCounter.Given_AvailableThrows(new TestException());
         await When_Start();
         _runner.Verify(r => r.RunRepeatedly(_cts.Token), Times.Never);
     }
@@ -180,30 +174,26 @@ public abstract class StarterFixtureBase<TStarter, TRunner, TTracker, TEstimator
     [TestMethod]
     public async Task Given_EstimatorThrows_When_Start_Then_ResultIsEmpty()
     {
-        _available = 1;
+        TaskCounter.Given_Available(1);
         _estimate = 1;
         _shouldStart = true;
-        _estimator.Setup(x => x.EstimateDemand()).Throws<TestException>();
+        Estimator.Setup(x => x.EstimateDemand()).Throws<TestException>();
         await When_Start();
         _runner.Verify(r => r.RunRepeatedly(_cts.Token), Times.Never);
     }
 
-    protected async Task When_Start()
-    {
-        await _starter.Start(_cts.Token);
-        await Task.WhenAll(_runnerTasks);
-    }
+    private Task When_Start() => _starter.Start(_cts.Token);
 
-    protected void Then_RunnersAreStarted(int runnerCount)
+    private void Then_RunnersAreStarted(int runnerCount)
     {
-        _tracker.Verify(t => t.Start(), Times.Exactly(runnerCount));
-        _tracker.Verify(t => t.WorkDone(), Times.Exactly(runnerCount));
-        _scopeFactory.Verify(f => f.Create(), Times.Exactly(runnerCount));
+        Tracker.Verify(t => t.Start(), Times.Exactly(runnerCount));
+        SpinWait.SpinUntil(() => _workDone == runnerCount, TimeSpan.FromSeconds(1));
+        Tracker.Verify(t => t.WorkDone(), Times.Exactly(runnerCount));
+        ScopeFactory.Verify(f => f.Create(), Times.Exactly(runnerCount));
         _accessor.VerifyGetService<TRunner>(runnerCount);
         _accessor.Mock.Verify(s => s.Dispose(), Times.Exactly(runnerCount));
         _runner.Verify(r => r.RunRepeatedly(_cts.Token), Times.Exactly(runnerCount));
-        _taskCounter.Verify(c => c.Increment(), Times.Exactly(runnerCount));
-        _taskCounter.Verify(c => c.Decrement(), Times.Exactly(runnerCount));
-        _tasks.Verify(t => t.Add(It.IsAny<Task>()), Times.Exactly(runnerCount));
+        TaskCounter.Then_TasksComplete();
+        Tasks.Verify(t => t.Add(It.IsAny<Task>()), Times.Exactly(runnerCount));
     }
 }

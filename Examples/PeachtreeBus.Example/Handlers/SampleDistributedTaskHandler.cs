@@ -24,7 +24,7 @@ namespace PeachtreeBus.Example.Handlers
         {
             // This handler does math on two values.
             // Not a realistic example, in that you wouldn't go through all the trouble of sending
-            // a message to add numbers. The point is to demontrate assigning a task to be completed
+            // a message to add numbers. The point is to demonstrate assigning a task to be completed
             // by code which may be running in a different process or even on a different machine.
 
             _log.ProcessingDistributedTask();

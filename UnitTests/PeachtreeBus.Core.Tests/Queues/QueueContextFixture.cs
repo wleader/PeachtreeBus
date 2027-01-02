@@ -3,6 +3,7 @@ using PeachtreeBus.ClassNames;
 using PeachtreeBus.Data;
 using PeachtreeBus.Queues;
 using System;
+using System.Threading;
 
 namespace PeachtreeBus.Core.Tests.Queues;
 
@@ -17,6 +18,7 @@ public class QueueContextFixture
         var messageId = UniqueIdentity.New();
         Headers headers = new () { MessageClass = ClassName.Default };
         int priority = 23;
+        var cts = new CancellationTokenSource();
 
         var context = new QueueContext()
         {
@@ -30,6 +32,7 @@ public class QueueContextFixture
                 NotBefore = notBefore,
                 Priority = priority,
             },
+            CancellationToken = cts.Token,
         };
 
         Assert.AreEqual(enqueued, context.EnqueuedTime);
@@ -39,5 +42,6 @@ public class QueueContextFixture
         Assert.AreEqual(priority, context.MessagePriority);
         Assert.AreEqual(ClassName.Default, context.MessageClass);
         Assert.AreSame(headers.UserHeaders, context.UserHeaders);
+        Assert.AreEqual(cts.Token, context.CancellationToken);
     }
 }

@@ -2,6 +2,7 @@
 using PeachtreeBus.Data;
 using PeachtreeBus.Tasks;
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace PeachtreeBus.Subscriptions;
@@ -14,10 +15,8 @@ public class CleanSubscriptionsTracker(
     : IntervalRunTracker(clock)
     , ICleanSubscriptionsTracker
 {
-    private readonly IBusConfiguration _config = config;
-
     public override TimeSpan? Interval =>
-        _config.SubscriptionConfiguration?.CleanInterval;
+        config.SubscriptionConfiguration?.CleanInterval;
 }
 
 public interface ICleanSubscriptionsTask : IBaseTask;
@@ -27,14 +26,11 @@ public class CleanSubscriptionsTask(
     IBusDataAccess dataAccess)
     : ICleanSubscriptionsTask
 {
-    private readonly IBusConfiguration _busConfig = busConfig;
-    private readonly IBusDataAccess _dataAccess = dataAccess;
-
-    public async Task<bool> RunOne()
+    public async Task<bool> RunOne(CancellationToken cancellationToken = default)
     {
-        var config = _busConfig.SubscriptionConfiguration;
+        var config = busConfig.SubscriptionConfiguration;
         if (config is null) return false;
-        var rows = await _dataAccess.ExpireSubscriptions(config.CleanMaxRows);
+        var rows = await dataAccess.ExpireSubscriptions(config.CleanMaxRows);
         return rows != 0;
     }
 }

@@ -47,7 +47,7 @@ PeachtreeBus also makes use of Traces, using System.Diagnostics.ActivitySource a
 This allows the creation and recording of timing information.
 
 ### Using Open Telemetry or Aspire
-A process can be made to export traces to open telemetry. .Net Aspire will aslo recieve and present the trace data if
+A process can be made to export traces to open telemetry. .Net Aspire will also receive and present the trace data if
 Aspire is in use.
 
 ```csharp
@@ -59,7 +59,7 @@ builder.Services.AddOpenTelemetry()
 ````
 
 ### Trace Sources
-There are multiple trace sources that can be listend  to to get insight into what an application built on PeachtreeBus
+There are multiple trace sources that can be listened to to get insight into what an application built on PeachtreeBus
 is spending its time on.
 
 * PeachtreeBus.Messaging - Core Messaging Activities

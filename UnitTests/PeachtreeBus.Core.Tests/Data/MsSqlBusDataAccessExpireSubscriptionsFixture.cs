@@ -1,0 +1,22 @@
+﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+using System.Threading.Tasks;
+
+namespace PeachtreeBus.Core.Tests.Data;
+
+[TestClass]
+public class MsSqlBusDataAccessExpireSubscriptionsFixture : MsSqlBusDataAccessFixtureBase
+{
+    [TestMethod]
+    public async Task Given_SubscribeParams_When_Subscribe_Then_TableNameIsSet()
+    {
+        await _dataAccess.ExpireSubscriptions(10);
+        AssertStatementContains("FROM [PBus].[Subscriptions]");
+    }
+
+    [TestMethod]
+    public async Task Given_SubscribeParams_When_Subscribe_Then_ParametersAreSet()
+    {
+        await _dataAccess.ExpireSubscriptions(10);
+        AssertParameterSet("@MaxCount", 10);
+    }
+}

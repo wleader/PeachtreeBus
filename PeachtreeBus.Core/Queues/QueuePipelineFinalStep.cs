@@ -12,13 +12,13 @@ namespace PeachtreeBus.Queues
 {
     /// <summary>
     /// A Pipeline step that passed the message off to all the registered handlers.
-    /// Intended to be the final link in the pipline chain.
+    /// Intended to be the final link in the pipeline chain.
     /// </summary>
     public interface IQueuePipelineFinalStep : IPipelineFinalStep<IQueueContext>;
 
     /// <summary>
     /// A Pipeline step that passed the message off to all the registered handlers.
-    /// Intended to be the final link in the pipline chain.
+    /// Intended to be the final link in the pipeline chain.
     /// </summary>
     public class QueuePipelineFinalStep(
         IServiceProviderAccessor accessor,
@@ -63,7 +63,7 @@ namespace PeachtreeBus.Queues
 
             if (handlerCount < 1)
             {
-                // sanity check that the Depenency Injection container found at least one handler.
+                // sanity check that the Dependency Injection container found at least one handler.
                 // we shouldn't process a message that has no handlers.
                 throw new QueueMessageNoHandlerException(
                     context.MessageId,
@@ -101,7 +101,7 @@ namespace PeachtreeBus.Queues
                 {
                     // Its possible that a message was sent when the saga was still active,
                     // or as a time delayed message, but by the time the message was handled,
-                    // the saga completed. Its actually normal for that to happen, so an exception
+                    // the saga completed. It's actually normal for that to happen, so an exception
                     // would be a false positive. Likewise writing a warning would also be a false
                     // positive. This code is assuming that the user knows that they completed the
                     // saga, or if they send a message before starting, that they will discover 
@@ -118,7 +118,7 @@ namespace PeachtreeBus.Queues
                 message: "IHandleQueueMessage<> must have a Handle method.");
 
             // Invoke and await the method.
-            // should it have a seperate try-catch around this and treat it differently?
+            // should it have a separate try-catch around this and treat it differently?
             // that would allow us to tell the difference between a problem in a handler, or if the problem was in the bus code.
             // does that mater for the retry?
             _log.InvokeHandler(context.MessageId, context.MessageClass, queueContext.CurrentHandler);
@@ -132,7 +132,7 @@ namespace PeachtreeBus.Queues
             if (handlerIsSaga)
             {
                 await _queueReader.SaveSaga(handler, queueContext);
-                _log.SagaSaved(queueContext.CurrentHandler, context.SagaKey!);
+                _log.SagaSaved(queueContext.CurrentHandler, context.SagaKey);
             }
         }
     }

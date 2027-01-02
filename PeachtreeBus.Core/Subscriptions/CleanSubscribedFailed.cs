@@ -2,6 +2,7 @@
 using PeachtreeBus.Data;
 using PeachtreeBus.Tasks;
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace PeachtreeBus.Subscriptions;
@@ -14,10 +15,8 @@ public class CleanSubscribedFailedTracker(
     : IntervalRunTracker(clock)//, config.SubscriptionConfiguration?.CleanInterval)
     , ICleanSubscribedFailedTracker
 {
-    private readonly IBusConfiguration _config = config;
-
     public override TimeSpan? Interval =>
-        _config.SubscriptionConfiguration?.CleanInterval;
+        config.SubscriptionConfiguration?.CleanInterval;
 }
 
 public interface ICleanSubscribedFailedTask : IBaseTask;
@@ -28,16 +27,12 @@ public class CleanSubscribedFailedTask(
     ISystemClock clock)
     : ICleanSubscribedFailedTask
 {
-    private readonly IBusConfiguration _busConfiguration = configuration;
-    private readonly IBusDataAccess _dataAccess = dataAccess;
-    private readonly ISystemClock _clock = clock;
-
-    public async Task<bool> RunOne()
+    public async Task<bool> RunOne(CancellationToken cancellationToken = default)
     {
-        var config = _busConfiguration.SubscriptionConfiguration;
+        var config = configuration.SubscriptionConfiguration;
         if (config is null || config.CleanFailed == false) return false;
-        var olderThan = _clock.UtcNow.Subtract(config.CleanFailedAge);
-        var rows = await _dataAccess.CleanSubscribedFailed(olderThan, config.CleanMaxRows);
+        var olderThan = clock.UtcNow.Subtract(config.CleanFailedAge);
+        var rows = await dataAccess.CleanSubscribedFailed(olderThan, config.CleanMaxRows);
         return rows > 0;
     }
 }

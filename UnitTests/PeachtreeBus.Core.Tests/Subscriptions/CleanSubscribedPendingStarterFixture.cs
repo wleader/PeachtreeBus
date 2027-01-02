@@ -10,19 +10,18 @@ public class CleanSubscribedPendingStarterFixture : StarterFixtureBase<
     CleanSubscribedPendingStarter,
     ICleanSubscribedPendingRunner,
     ICleanSubscribedPendingTracker,
-    IAlwaysOneEstimator,
-    IScheduledTaskCounter>
+    IAlwaysOneEstimator>
 {
-    public override CleanSubscribedPendingStarter CreateStarter()
+    protected override CleanSubscribedPendingStarter CreateStarter()
     {
         return new(
-            _log.Object,
-            _scopeFactory.Object,
-            _tasks.Object,
-            _tracker.Object,
-            _taskCounter.Object,
-            _estimator.Object,
-            _dataAccess.Object);
+            Log.Object,
+            ScopeFactory.Object,
+            Tasks.Object,
+            Tracker.Object,
+            TaskCounter,
+            Estimator.Object,
+            DataAccess.Object);
     }
 }
 

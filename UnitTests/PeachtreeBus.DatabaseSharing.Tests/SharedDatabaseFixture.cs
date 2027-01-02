@@ -1,244 +1,507 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
-using System.Data;
+using System.Linq;
+using System.Reflection;
+using System.Threading.Tasks;
+using Moq;
+using Moq.Language.Flow;
 
 namespace PeachtreeBus.DatabaseSharing.Tests;
 
 [TestClass]
-public class SharedDatabaseFixture : SharedDatabaseFixtureBase
+public class SharedDatabaseFixture
 {
-    [TestInitialize]
-    public override void Initialize()
+    // Moq requires this to be public.
+    // ReSharper disable once MemberCanBePrivate.Global
+    public interface ITransactionEvents
     {
-        base.Initialize();
+        void Start(object? sender, EventArgs e);
+        void Consume(object? sender, EventArgs e);
+    }
+
+    private readonly Mock<ITransactionEvents> _transactionEvents = new();
+    private readonly MockConnectionFactory _connectionFactory = new();
+    private SharedDatabase _sharedDatabase = null!;
+
+    private MockConnection LastConnection => _connectionFactory.Connections.Last();
+
+    [TestInitialize]
+    public void Initialize()
+    {
+        _transactionEvents.Reset();
+        _connectionFactory.Reset();
+
+        _sharedDatabase = new(_connectionFactory);
+
+        _sharedDatabase.TransactionConsumed += _transactionEvents.Object.Consume;
+        _sharedDatabase.TransactionStarted += _transactionEvents.Object.Start;
     }
 
     [TestCleanup]
-    public override void Cleanup()
+    public void Cleanup()
     {
-        base.Cleanup();
+        _sharedDatabase.TransactionConsumed -= _transactionEvents.Object.Consume;
+        _sharedDatabase.TransactionStarted -= _transactionEvents.Object.Start;
     }
 
     [TestMethod]
     public void When_New_Then_HasInstanceId()
     {
-        Assert.AreNotEqual(Guid.Empty, _db.InstanceId);
+        Assert.AreNotEqual(Guid.Empty, _sharedDatabase.InstanceId);
     }
 
-    #region When_Dispose
 
     [TestMethod]
     [DataRow(true)]
     [DataRow(false)]
     public void Given_DenyDispose_When_Dispose_Then_Disposed(bool deny)
     {
-        _db.Reconnect();
-        _db.DenyDispose = deny;
-        _db.Dispose();
-        Assert.AreEqual(!deny, _lastConnection.Disposed);
+        _sharedDatabase.Reconnect();
+        _sharedDatabase.DenyDispose = deny;
+        _sharedDatabase.Dispose();
+        LastConnection.Then_WasDisposed(!deny);
+    }
+    
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task Given_DenyDispose_When_DisposeAsync_Then_Disposed(bool deny)
+    {
+        _sharedDatabase.Reconnect();
+        _sharedDatabase.DenyDispose = deny;
+        await _sharedDatabase.DisposeAsync();
+        LastConnection.Then_WasDisposedAsync(!deny);
     }
 
     [TestMethod]
     public void Given_ATransactionIsStarted_When_Dispose_Then_TransactionIsDisposed()
     {
-        _db.BeginTransaction();
-        Assert.IsNotNull(_lastConnection.LastTransaction);
-        _db.DenyDispose = false;
-        _db.Dispose();
-        Assert.IsTrue(_lastConnection.LastTransaction.Disposed);
-        Assert.IsTrue(_transactionConsumed);
+        _sharedDatabase.BeginTransaction();
+        Assert.IsNotNull(LastConnection.CurrentTransaction);
+        _sharedDatabase.DenyDispose = false;
+        _sharedDatabase.Dispose();
+        LastConnection.CurrentTransaction.Then_IsDisposed();
+        Then_TransactionWasConsumed();
+    }
+
+    private void Then_TransactionWasConsumed(int count = 1)
+    {
+        _transactionEvents.Verify(x =>
+            x.Consume(_sharedDatabase, EventArgs.Empty), Times.Exactly(count));
+    }
+
+    private void Then_TransactionWasStarted(int count = 1)
+    {
+        _transactionEvents.Verify(x =>
+            x.Start(_sharedDatabase, EventArgs.Empty), Times.Exactly(count));
     }
 
     [TestMethod]
     public void Given_AConnectionIsMade_When_Dispose_Then_ConnectionIsDisposed()
     {
-        _db.Reconnect();
-        Assert.IsNotNull(_lastConnection);
-        _db.DenyDispose = false;
-        _db.Dispose();
-        Assert.IsTrue(_lastConnection.Disposed);
+        _sharedDatabase.Reconnect();
+        _connectionFactory.Then_ConnectionsOpened(1);
+        LastConnection.Then_ConnectionWasOpened();
+        _sharedDatabase.DenyDispose = false;
+        _sharedDatabase.Dispose();
+        LastConnection.Then_WasDisposed();
     }
-
-    #endregion
-
-    #region When_RollbackTransaction
 
     [TestMethod]
     public void Given_ThereIsNoTransaction_When_RollbackTransaction_Then_Throws()
     {
-        Assert.IsNull(_db.Transaction);
-        Assert.ThrowsException<SharedDatabaseException>(_db.RollbackTransaction);
+        Assert.IsNull(_sharedDatabase.DbTransaction);
+        Assert.ThrowsExactly<SharedDatabaseException>(_sharedDatabase.RollbackTransaction);
     }
 
     [TestMethod]
     public void Given_ATransactionIsStarted_When_RollbackTransaction_Then_RolledBack_And_TransactionIsConsumed()
     {
-        _db.BeginTransaction();
-        var originalTransaction = _lastConnection.LastTransaction;
-        Assert.IsNotNull(originalTransaction);
-        _db.RollbackTransaction();
-        Assert.IsTrue(originalTransaction.RolledBack);
-        Assert.IsTrue(_transactionConsumed);
-    }
-
-    #endregion
-
-    #region When_Reconnect
-
-    [TestMethod]
-    public void Given_ATransactionIsStarted_When_Reconnect_Then_TransactionIsConsumed_And_TransactionIsDiposed()
-    {
-        _db.BeginTransaction();
-        Assert.IsNotNull(_lastConnection.LastTransaction);
-        var originalTransaction = _lastConnection.LastTransaction;
-        _db.Reconnect();
-        Assert.IsTrue(originalTransaction.Disposed);
-        Assert.IsTrue(_transactionConsumed);
+        _sharedDatabase.BeginTransaction();
+        Assert.IsNotNull(LastConnection.CurrentTransaction);
+        _sharedDatabase.RollbackTransaction();
+        LastConnection.CurrentTransaction.Then_IsRolledBack();
+        Then_TransactionWasConsumed();
     }
 
     [TestMethod]
-    public void Given_AConnectionIsMade_When_Reconnect_Then_ConnectionIsClosed_And_ConnectionIsDisposed_And_ANewConnectionIsMade()
+    public void Given_ATransactionIsStarted_When_Reconnect_Then_TransactionIsConsumed_And_TransactionIsDisposed()
     {
-        _db.Reconnect();
-        var originalConnection = _lastConnection;
-        Assert.IsNotNull(originalConnection);
-        _db.Reconnect();
-        Assert.IsTrue(originalConnection.Disposed);
-        Assert.AreNotSame(originalConnection, _lastConnection);
+        _sharedDatabase.BeginTransaction();
+        Assert.IsNotNull(LastConnection.CurrentTransaction);
+        Then_TransactionWasConsumed(0);
+        var lastTransaction = LastConnection.CurrentTransaction;
+        _sharedDatabase.Reconnect();
+        lastTransaction.Then_IsDisposed();
+        Then_TransactionWasConsumed();
+    }
+
+    [TestMethod]
+    public void
+        Given_AConnectionIsMade_When_Reconnect_Then_ConnectionIsClosed_And_ConnectionIsDisposed_And_ANewConnectionIsMade()
+    {
+        _sharedDatabase.Reconnect();
+        var originalConnection = LastConnection;
+        _sharedDatabase.Reconnect();
+        _connectionFactory.Then_ConnectionsOpened(2);
+        originalConnection.Mock.Verify(x => x.Dispose(), Times.Once);
+        Assert.AreNotSame(originalConnection.Object.Connection, _sharedDatabase.DbConnection);
     }
 
     [TestMethod]
     public void Given_AConnectionIsNotMade_When_Reconnect_Then_ANewConnectionIsMade()
     {
-        _db.Reconnect();
-        Assert.IsNotNull(_lastConnection);
-        Assert.IsNotNull(_db.Connection);
-        Assert.AreSame(_lastConnection.Connection, _db.Connection);
+        _sharedDatabase.Reconnect();
+        _connectionFactory.Then_ConnectionsOpened(1);
+        Assert.AreSame(LastConnection.Object.Connection, _sharedDatabase.DbConnection);
     }
 
     [TestMethod]
     public void Given_DenyDispose_When_Reconnection_Then_Throws()
     {
-        _db.DenyDispose = true;
-        Assert.ThrowsExactly<SharedDatabaseException>(_db.Reconnect);
+        _sharedDatabase.DenyDispose = true;
+        Assert.ThrowsExactly<SharedDatabaseException>(_sharedDatabase.Reconnect);
     }
-
-    #endregion
-
-    #region When_RollbackToSavepoint
 
     [TestMethod]
     public void Given_ThereIsNoTransaction_When_RollbackToSavepoint_Then_Throws()
     {
-        _db.Reconnect();
-        Assert.IsNull(_db.Transaction);
-        Assert.ThrowsException<SharedDatabaseException>(() =>
-            _db.RollbackToSavepoint("Savepoint1"));
+        _sharedDatabase.Reconnect();
+        Assert.IsNull(_sharedDatabase.DbTransaction);
+        Assert.ThrowsExactly<SharedDatabaseException>(() =>
+            _sharedDatabase.RollbackToSavepoint("Savepoint1"));
     }
 
     [TestMethod]
     public void Given_ThereIsASavepoint_When_RollbackToSavepoint_Then_Rollback()
     {
-        _db.BeginTransaction();
-        Assert.IsNotNull(_lastConnection.LastTransaction);
-        const string SavepointName = "Savepoint1";
-        _db.CreateSavepoint(SavepointName);
-        _db.RollbackToSavepoint(SavepointName);
-        Assert.AreEqual(SavepointName, _lastConnection.LastTransaction.LastRollbackName);
+        _sharedDatabase.BeginTransaction();
+        Assert.IsNotNull(LastConnection.CurrentTransaction);
+        const string savepointName = "Savepoint1";
+        _sharedDatabase.CreateSavepoint(savepointName);
+        _sharedDatabase.RollbackToSavepoint(savepointName);
+        LastConnection.CurrentTransaction.Then_SavePointWasCreated(savepointName);
+        LastConnection.CurrentTransaction.Then_RolledBackToSavepoint(savepointName);
     }
-
-    #endregion
-
-    #region When_CommitTransaction
 
     [TestMethod]
     public void Given_ThereIsNoTransaction_When_CommitTransaction_ThenThrows()
     {
-        _db.Reconnect();
-        Assert.IsNull(_lastConnection.LastTransaction);
-        Assert.ThrowsException<SharedDatabaseException>(_db.CommitTransaction);
+        _sharedDatabase.Reconnect();
+        Assert.IsNull(LastConnection.CurrentTransaction);
+        Assert.ThrowsExactly<SharedDatabaseException>(_sharedDatabase.CommitTransaction);
     }
 
     [TestMethod]
     public void Given_ATransactionIsStarted_When_CommitTransaction_Then_TransactionIsCommitted()
     {
-        _db.BeginTransaction();
-        var originalTransaction = _lastConnection.LastTransaction;
-        Assert.IsNotNull(originalTransaction);
-        Assert.IsFalse(originalTransaction.Committed);
-        _db.CommitTransaction();
-        Assert.IsTrue(originalTransaction.Committed);
+        _sharedDatabase.BeginTransaction();
+        Assert.IsNotNull(LastConnection.CurrentTransaction);
+        LastConnection.CurrentTransaction.Then_TransactionIsCommitted(false);
+        _sharedDatabase.CommitTransaction();
+        LastConnection.CurrentTransaction.Then_TransactionIsCommitted();
     }
 
     [TestMethod]
-    public void Given_ATransactionIsStarted_When_CommitTransaction_Then_TransactionIsConsumed()
+    public void Given_ATransactionIsStarted_When_CommitTransaction_Then_TransactionConsumedEvent()
     {
-        _db.BeginTransaction();
-        _db.CommitTransaction();
-        Assert.IsTrue(_transactionConsumed);
+        _sharedDatabase.BeginTransaction();
+        _sharedDatabase.CommitTransaction();
+        Then_TransactionWasConsumed();
     }
-
-    #endregion
-
-    #region When_BeginTransaction
 
     [TestMethod]
     public void When_BeginTransaction_Then_TransactionStartedEvent()
     {
-        _db.BeginTransaction();
-        Assert.IsTrue(_transactionStarted);
+        _sharedDatabase.BeginTransaction();
+        Then_TransactionWasStarted();
     }
 
     [TestMethod]
-    public void Given_ConnectionIsNotMade_When_BeginTransaction_Then_ConnectionIsOpened_And_TransactionIsCreated_And_TransactionStartedEvent()
+    public void
+        Given_NotConnected_When_BeginTransaction_Then_ConnectionIsOpened_And_TransactionIsCreated_And_TransactionStartedEvent()
     {
-        _db.Reconnect();
-        _lastConnection.Close();
-        _db.BeginTransaction();
-        Assert.AreEqual(ConnectionState.Open, _lastConnection.State);
-        Assert.IsTrue(_transactionStarted);
-        Assert.IsNotNull(_db.Transaction);
+        _sharedDatabase.BeginTransaction();
+        _connectionFactory.Then_ConnectionsOpened(1);
+        Then_TransactionWasStarted();
+        Assert.IsNotNull(LastConnection.CurrentTransaction);
+        Assert.AreSame(LastConnection.CurrentTransaction.Object.Transaction, _sharedDatabase.DbTransaction);
     }
 
     [TestMethod]
-    public void Given_ConnectionIsMade_When_BeginTransaction_Then_ConnectionIsOpened_And_TransactionIsCreated_And_TransactionStartedEvent()
+    public void
+        Given_Connected_When_BeginTransaction_Then_ConnectionIsReused_And_TransactionIsCreated_And_TransactionStartedEvent()
     {
-        _db.Reconnect();
-        Assert.AreEqual(ConnectionState.Open, _lastConnection.State);
-        Assert.IsNull(_lastConnection.LastTransaction);
-        _db.BeginTransaction();
-        Assert.IsTrue(_transactionStarted);
-        Assert.IsNotNull(_db.Transaction);
+        _sharedDatabase.Reconnect();
+        _connectionFactory.Then_ConnectionsOpened(1);
+        Assert.IsNull(LastConnection.CurrentTransaction);
+        _sharedDatabase.BeginTransaction();
+        _connectionFactory.Then_ConnectionsOpened(1);
+        Then_TransactionWasStarted();
+        Assert.IsNotNull(LastConnection.CurrentTransaction);
+        Assert.AreSame(LastConnection.CurrentTransaction.Object.Transaction, _sharedDatabase.DbTransaction);
     }
 
     [TestMethod]
     public void Given_ATransactionIsStarted_When_BeginTransaction_Then_Throws()
     {
-        _db.BeginTransaction();
-        Assert.ThrowsException<SharedDatabaseException>(_db.BeginTransaction);
+        _sharedDatabase.BeginTransaction();
+        Assert.ThrowsExactly<SharedDatabaseException>(_sharedDatabase.BeginTransaction);
     }
-
-    #endregion
-
-    #region When_CreateSavepoint
 
     [TestMethod]
     public void Given_ATransactionIsStarted_When_CreateSavepoint_Then_SavepointCreated()
     {
-        _db.BeginTransaction();
-        Assert.IsNotNull(_lastConnection?.LastTransaction);
-        _db.CreateSavepoint("Savepoint1");
-        Assert.AreEqual("Savepoint1", _lastConnection.LastTransaction.LastSaveName);
+        _sharedDatabase.BeginTransaction();
+        Assert.IsNotNull(LastConnection.CurrentTransaction);
+        _sharedDatabase.CreateSavepoint("Savepoint1");
+        LastConnection.CurrentTransaction.Then_SavePointWasCreated("Savepoint1");
     }
 
     [TestMethod]
     public void Given_ThereIsNoTransaction_When_CreateSavepoint_Then_Throws()
     {
-        _db.Reconnect();
-        Assert.IsNull(_lastConnection.LastTransaction);
-        Assert.ThrowsException<SharedDatabaseException>(() => _db.CreateSavepoint("Savepoint1"));
-        Assert.IsNull(_lastConnection.LastTransaction);
+        _sharedDatabase.Reconnect();
+        Assert.IsNull(LastConnection.CurrentTransaction);
+        Assert.ThrowsExactly<SharedDatabaseException>(() => _sharedDatabase.CreateSavepoint("Savepoint1"));
     }
 
-    #endregion
+    [TestMethod]
+    public void When_Dispose_Then_Disposed()
+    {
+        _sharedDatabase.BeginTransaction();
+        Assert.IsFalse(_sharedDatabase.Disposed);
+        _sharedDatabase.Dispose();
+        Assert.IsTrue(_sharedDatabase.Disposed);
+    }
+    
+    [TestMethod]
+    public async Task When_DisposeAsync_Then_Disposed()
+    {
+        _sharedDatabase.BeginTransaction();
+        Assert.IsFalse(_sharedDatabase.Disposed);
+        await _sharedDatabase.DisposeAsync();
+        Assert.IsTrue(_sharedDatabase.Disposed);
+    }
+
+    [TestMethod]
+    public void When_DisposedTwice_Then_DisposedOnce()
+    {
+        _sharedDatabase.BeginTransaction();
+        _sharedDatabase.Dispose();
+        _sharedDatabase.Dispose();
+        LastConnection.Mock.Verify(x => x.Dispose(), Times.Once);
+        LastConnection.Mock.Verify(x => x.DisposeAsync(), Times.Never);
+        Assert.IsNotNull(LastConnection.CurrentTransaction);
+        LastConnection.CurrentTransaction.Mock.Verify(x => x.Dispose(), Times.Once);
+        LastConnection.CurrentTransaction.Mock.Verify(x => x.DisposeAsync(), Times.Never);
+    }
+    
+    [TestMethod]
+    public async Task When_DisposedAsyncTwice_Then_DisposedOnce()
+    {
+        _sharedDatabase.BeginTransaction();
+        await _sharedDatabase.DisposeAsync();
+        await _sharedDatabase.DisposeAsync();
+        LastConnection.Mock.Verify(x => x.Dispose(), Times.Never);
+        LastConnection.Mock.Verify(x => x.DisposeAsync(), Times.Once);
+        Assert.IsNotNull(LastConnection.CurrentTransaction);
+        LastConnection.CurrentTransaction.Mock.Verify(x => x.Dispose(), Times.Never);
+        LastConnection.CurrentTransaction.Mock.Verify(x => x.DisposeAsync(), Times.Once);
+    }
+
+    [TestMethod]
+    public void Given_NothingThrows_When_Used_Then_NoThrows()
+    {
+        _sharedDatabase.Reconnect();
+        _sharedDatabase.BeginTransaction();
+        _sharedDatabase.CreateSavepoint("Savepoint1");
+        _sharedDatabase.RollbackToSavepoint("Savepoint1");
+        _sharedDatabase.RollbackTransaction();
+        _sharedDatabase.BeginTransaction();
+        _sharedDatabase.CommitTransaction();
+        _sharedDatabase.Dispose();
+    }
+
+    [TestMethod]
+    public void Given_ConnectionFactoryThrows_When_BeginTransaction_Then_Throws()
+    {
+        var expected = _connectionFactory.Given_GetConnectionThrows();
+        var thrown = Assert.Throws<Exception>(_sharedDatabase.BeginTransaction);
+        Assert.AreSame(expected, thrown);
+    }
+
+    [TestMethod]
+    public void Given_ConnectionFactoryThrows_When_Reconnect_Then_Throws()
+    {
+        var expected = _connectionFactory.Given_GetConnectionThrows();
+        var thrown = Assert.Throws<Exception>(_sharedDatabase.Reconnect);
+        Assert.AreSame(expected, thrown);
+    }
+
+    [TestMethod]
+    public void Given_ConnectionBeginTransactionThrows_When_BeginTransaction_Then_Throws()
+    {
+        _sharedDatabase.Reconnect();
+        Given_Setup_When_Action_Then_Throws(
+            LastConnection.Mock.Setup(m => m.BeginTransaction()),
+            _sharedDatabase.BeginTransaction);
+    }
+
+    [TestMethod]
+    public void Given_TransactionCommitThrows_When_CommitTransaction_Then_Throws()
+    {
+        _sharedDatabase.BeginTransaction();
+        Given_Setup_When_Action_Then_Throws(
+            LastConnection.CurrentTransaction!.Mock.Setup(t => t.Commit()),
+            _sharedDatabase.CommitTransaction);
+    }
+
+    [TestMethod]
+    public void Given_TransactionSaveThrows_When_CreateSavepoint_Then_Throws()
+    {
+        _sharedDatabase.BeginTransaction();
+        Given_Setup_When_Action_Then_Throws(
+            LastConnection.CurrentTransaction!.Mock.Setup(t => t.Save(It.IsAny<string>())),
+            () => _sharedDatabase.CreateSavepoint("Savepoint1"));
+    }
+
+    [TestMethod]
+    public void Given_TransactionRollbackToSavepointThrows_When_RollbackToSavepoint_Then_Throws()
+    {
+        _sharedDatabase.BeginTransaction();
+        Given_Setup_When_Action_Then_Throws(
+            LastConnection.CurrentTransaction!.Mock.Setup(t => t.Rollback(It.IsAny<string>())),
+            () => _sharedDatabase.RollbackToSavepoint("Savepoint1"));
+    }
+
+    [TestMethod]
+    public void Given_TransactionRollbackThrows_When_RollbackTransaction_Then_Throws()
+    {
+        _sharedDatabase.BeginTransaction();
+        Given_Setup_When_Action_Then_Throws(
+            LastConnection.CurrentTransaction!.Mock.Setup(t => t.Rollback()),
+            _sharedDatabase.RollbackTransaction);
+    }
+    
+    [TestMethod]
+    public void Given_TransactionStartedHandlerThrows_When_BeginTransaction_Then_Throws()
+    {
+        Given_Setup_When_Action_Then_Throws(
+            TransactionStartEventSetup(),
+            _sharedDatabase.BeginTransaction);
+    }
+
+
+    [TestMethod]
+    public void Given_TransactionConsumedHandlerThrows_When_CommitTransaction_Then_Throws()
+    {
+        _sharedDatabase.BeginTransaction();
+        Given_Setup_When_Action_Then_Throws(
+            TransactionConsumeEventSetup(),
+            _sharedDatabase.CommitTransaction);
+    }
+
+    [TestMethod]
+    public void Given_TransactionConsumedHandlerThrows_When_RollbackTransaction_Then_Throws()
+    {
+        _sharedDatabase.BeginTransaction();
+        Given_Setup_When_Action_Then_Throws(
+            TransactionConsumeEventSetup(),
+            _sharedDatabase.RollbackTransaction);
+    }
+
+    [TestMethod]
+    public void Given_TransactionConsumedHandlerThrows_When_Reconnect_Then_Throws()
+    {
+        _sharedDatabase.BeginTransaction();
+        Given_Setup_When_Action_Then_Throws(
+            TransactionConsumeEventSetup(),
+            _sharedDatabase.Reconnect);
+    }
+
+    [TestMethod]
+    public void Given_TransactionConsumedHandlerThrows_When_Dispose_Then_Throws()
+    {
+        _sharedDatabase.BeginTransaction();
+        Given_Setup_When_Action_Then_Throws(
+            TransactionConsumeEventSetup(),
+            _sharedDatabase.Dispose);
+    }
+    
+    
+    [TestMethod]
+    public void Given_ExternalConnection_When_Reconnect_Then_Throws()
+    {
+        var connection = new MockSystemDataDbConnection();
+        var transaction = connection.BeginTransaction();
+        _sharedDatabase.SetExternallyManagedConnection(connection, transaction);
+        Assert.ThrowsExactly<ExternalDbConnectionException>(_sharedDatabase.Reconnect);
+    }
+
+    [TestMethod]
+    public void When_SetExternalConnection_Then_ObjectsAreSetup()
+    {
+        var connection = new MockSystemDataDbConnection();
+        var transaction = connection.BeginTransaction();
+        _sharedDatabase.SetExternallyManagedConnection(connection, transaction);
+        Assert.AreSame(connection, _sharedDatabase.DbConnection);
+        Assert.AreSame(transaction, _sharedDatabase.DbTransaction);
+    }
+
+    [TestMethod]
+    public void Given_ExternalConnection_When_SetExternalAgain_OriginalsAreDisposed()
+    {
+        var connection = new MockSystemDataDbConnection();
+        var transaction = connection.BeginTransaction();
+        _sharedDatabase.SetExternallyManagedConnection(connection, transaction);
+
+        var originalConnection = GetInternalConnection();
+        Assert.IsNotNull(originalConnection);
+        var originalTransaction = GetInternalTransaction();
+        Assert.IsNotNull(originalTransaction);
+
+        var connection2 =  new MockSystemDataDbConnection();
+        var transaction2 = connection2.BeginTransaction();
+        _sharedDatabase.SetExternallyManagedConnection(connection2, transaction2);
+
+        Assert.IsTrue(originalConnection.Disposed);
+        Assert.IsTrue(originalTransaction.Disposed);
+    }
+
+    private static void Given_Setup_When_Action_Then_Throws<T>(ISetup<T> setup, Action action)
+        where T : class
+    {
+        var ex = new Exception("Test Exception");
+        setup.Throws(ex);
+        var thrown = Assert.Throws<Exception>(action);
+        Assert.AreSame(ex, thrown);
+    }
+
+    private static void Given_Setup_When_Action_Then_Throws<T, TResult>(ISetup<T, TResult> setup, Action action)
+        where T : class
+    {
+        var ex = new Exception("Test Exception");
+        setup.Throws(ex);
+        var thrown = Assert.Throws<Exception>(action);
+        Assert.AreSame(ex, thrown);
+    }
+    
+    private ISetup<ITransactionEvents> TransactionStartEventSetup() => 
+        _transactionEvents.Setup(x => x.Start(It.IsAny<object?>(), It.IsAny<EventArgs>()));
+    private ISetup<ITransactionEvents> TransactionConsumeEventSetup() => 
+        _transactionEvents.Setup(x => x.Consume(It.IsAny<object?>(), It.IsAny<EventArgs>()));
+    
+    // this is specialized and can't easily be made into a generic extension.
+    // This is because it 'knows' TSharedDatabase inherits BaseSharedDatabase
+    private TField? GetPrivateField<TField>(string name) => (TField?)
+        typeof(SharedDatabase)
+            .GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!
+            .GetValue(_sharedDatabase);
+
+    protected IDbConnection? GetInternalConnection() => 
+        GetPrivateField<IDbConnection>("_connection");
+
+    protected IDbTransaction? GetInternalTransaction() =>
+        GetPrivateField<IDbTransaction>("_transaction");
 }

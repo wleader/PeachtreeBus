@@ -12,7 +12,7 @@ public class FakeServiceProvider
 {
     // Represents a 'registration' with the IServiceProvider.
     [ExcludeFromCodeCoverage(Justification = "Generated Code")]
-    private readonly record struct Registration(Func<object> GetFunction, object? Mock, Action? Callback, Action? Throws);
+    private readonly record struct Registration(Func<object>? GetFunction, object? Mock, Action? Callback, Action? Throws);
 
     // what has been 'registered' with the IServiceProvider.
     private readonly Dictionary<Type, Registration> _registry = [];
@@ -34,7 +34,7 @@ public class FakeServiceProvider
     /// <summary>
     /// The IServiceProvider that can be provided to code under test.
     /// </summary>
-    public IServiceProvider Object { get => Mock.Object; }
+    public IServiceProvider Object => Mock.Object;
 
     /// <summary>
     /// The internal Mock for the IServiceProvider.
@@ -49,7 +49,7 @@ public class FakeServiceProvider
     /// </summary>
     /// <typeparam name="T">The type of the mock service.</typeparam>
     /// <param name="mock">An existing Mock, or if null, a new mock will be created.</param>
-    /// <param name="callback">An action that will be invoked when the IServiceProvide provides an instance of the registered service.</param>
+    /// <param name="callback">An action that will be invoked when the IServiceProvider provides an instance of the registered service.</param>
     /// <returns>The provided or created Mock</returns>
     public Mock<T> AddMock<T>(Mock<T>? mock = null, Action? callback = null) where T : class
     {
@@ -64,7 +64,7 @@ public class FakeServiceProvider
     /// </summary>
     /// <typeparam name="T">The service type being registered.</typeparam>
     /// <param name="instance">An instance of type T to register.</param>
-    /// <param name="callback">An action that will be invoked when the IServiceProvide provides an instance of the registered service.</param>
+    /// <param name="callback">An action that will be invoked when the IServiceProvider provides an instance of the registered service.</param>
     public void Add<T>(T instance, Action? callback = null) where T : class =>
         Add<T>(new(() => instance, null, callback, null));
 
@@ -74,12 +74,12 @@ public class FakeServiceProvider
     /// <typeparam name="T">The service type being registered.</typeparam>
     /// <param name="func">A function called when the IServiceProvider gets a service of type T.
     /// This is called each time the service is provided.</param>
-    /// <param name="callback">An action that will be invoked when the IServiceProvide provides an instance of the registered service.</param>
+    /// <param name="callback">An action that will be invoked when the IServiceProvider provides an instance of the registered service.</param>
     public void Add<T>(Func<T> func, Action? callback = null) where T : class =>
         Add<T>(new(func, null, callback, null));
 
     private Registration? TryGetService(Type t) =>
-        _registry.TryGetValue(t, out var service) ? service : default;
+        _registry.GetValueOrDefault(t);
 
     private object? GetInstance(Type t) =>
         GetInstance(TryGetService(t));
@@ -95,21 +95,21 @@ public class FakeServiceProvider
     /// Gets the instance of a registered service.
     /// </summary>
     /// <typeparam name="T">The type of service to get.</typeparam>
-    /// <returns>The instance of the registerd service.</returns>
-    /// <exception cref="FakeServiceProvderException">Thrown if no service of type T was registered.</exception>
+    /// <returns>The instance of the registered service.</returns>
+    /// <exception cref="FakeServiceProviderException">Thrown if no service of type T was registered.</exception>
     public T GetRegistered<T>() where T : class =>
         TryGetService(typeof(T))?.GetFunction?.Invoke() as T
-            ?? throw new FakeServiceProvderException($"A mock for type {typeof(T)} has not been added.");
+            ?? throw new FakeServiceProviderException($"A mock for type {typeof(T)} has not been added.");
 
     /// <summary>
-    /// Returns the Mock of a registered service.
+    /// Returns a Mock for a registered service.
     /// </summary>
     /// <typeparam name="T">The type of the service that is mocked.</typeparam>
     /// <returns>The Mock that was registered.</returns>
-    /// <exception cref="FakeServiceProvderException">Thrown if the type is not registered or if the registration is not a mock.</exception>
+    /// <exception cref="FakeServiceProviderException">Thrown if the type is not registered or if the registration is not a mock.</exception>
     public Mock<T> GetMock<T>() where T : class =>
         TryGetService(typeof(T))?.Mock as Mock<T>
-            ?? throw new FakeServiceProvderException($"A mock for type {typeof(T)} has not been added.");
+            ?? throw new FakeServiceProviderException($"A mock for type {typeof(T)} has not been added.");
 
     /// <summary>
     /// Verifies that a service was provided a specific number of times.
@@ -132,4 +132,4 @@ public class FakeServiceProvider
         Add<TInterface>(new(() => null!, null, callback, () => throw exception ?? new TException()));
 }
 
-public class FakeServiceProvderException(string? message) : Exception(message);
+public class FakeServiceProviderException(string? message) : Exception(message);

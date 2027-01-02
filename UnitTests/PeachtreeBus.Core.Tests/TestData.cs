@@ -7,13 +7,14 @@ using PeachtreeBus.Sagas;
 using PeachtreeBus.Subscriptions;
 using System;
 using System.Runtime.CompilerServices;
+using System.Threading;
 
 namespace PeachtreeBus.Core.Tests;
 
 public static class TestData
 {
     public static readonly UniqueIdentity DefaultMessageId = new(Guid.Parse("36dcb8bb-8717-4307-927d-4947ee1ea1ad"));
-    public static readonly SubscriberId DefaultSubscriberId = new(Guid.Parse("e8291248-c4fb-4b7e-ab7d-86df2bcea319"));
+    public static readonly SubscriberId DefaultSubscriberId = new("default-subscriber");
     public static readonly SerializedData DefaultHeaders = new("{}");
     public static readonly SerializedData DefaultBody = new("{}");
     public static readonly SerializedData DefaultSagaData = new("{}");
@@ -31,7 +32,7 @@ public static class TestData
         { "Key2", "Value2" }
     };
 
-    public static readonly SubscriberId UnintializedSubscriberId = (SubscriberId)RuntimeHelpers.GetUninitializedObject(typeof(SubscriberId));
+    public static readonly SubscriberId UninitializedSubscriberId = (SubscriberId)RuntimeHelpers.GetUninitializedObject(typeof(SubscriberId));
 
     public static QueueData CreateQueueData(
         Identity? id = null,
@@ -114,11 +115,11 @@ public static class TestData
 
     public static Headers CreateHeadersWithUnrecognizedMessageClass()
     {
-        const string UnrecognizedMessageClass = "PeachtreeBus.Tests.Sagas.NotARealMessageType, PeachtreeBus.Tests";
-        Assert.IsNull(Type.GetType(UnrecognizedMessageClass), "A message class that was not supposed to exist, exists.");
+        const string unrecognizedMessageClass = "PeachtreeBus.Tests.Sagas.NotARealMessageType, PeachtreeBus.Tests";
+        Assert.IsNull(Type.GetType(unrecognizedMessageClass), "A message class that was not supposed to exist, exists.");
         return new()
         {
-            MessageClass = new(UnrecognizedMessageClass)
+            MessageClass = new(unrecognizedMessageClass)
         };
     }
 
@@ -138,6 +139,7 @@ public static class TestData
             Data = messageData,
             SourceQueue = sourceQueue ?? DefaultQueueName,
             SagaData = sagaData,
+            CancellationToken = CancellationToken.None,
         };
     }
 
@@ -153,6 +155,7 @@ public static class TestData
         {
             Message = userMessage,
             Data = messageData,
+            CancellationToken = CancellationToken.None,
         };
     }
 
@@ -168,8 +171,11 @@ public static class TestData
     {
         return new()
         {
-            SubscriberId = DefaultSubscriberId,
-            Topics = [DefaultTopic, DefaultTopic2]
+            Subscriptions = 
+            [
+                new(DefaultSubscriberId, DefaultTopic),
+                new(DefaultSubscriberId, DefaultTopic2),
+            ]
         };
     }
 
@@ -196,7 +202,7 @@ public static class TestData
             Destination = destination ?? DefaultQueueName,
             Data = new()
             {
-                Headers = new()
+                Headers = new Headers
                 {
                     MessageClass = userMessage.GetType().GetClassName(),
                     UserHeaders = [],
@@ -207,6 +213,7 @@ public static class TestData
                 MessageId = default,
                 Priority = 0,
             },
+            CancellationToken = CancellationToken.None,
         };
     }
 
@@ -220,7 +227,7 @@ public static class TestData
             Message = userMessage,
             Data = new()
             {
-                Headers = new()
+                Headers = new Headers
                 {
                     MessageClass = userMessage.GetType().GetClassName(),
                 },
@@ -232,6 +239,7 @@ public static class TestData
                 ValidUntil = TestData.Now.AddDays(1),
                 Topic = topic ?? DefaultTopic,
             },
+            CancellationToken = CancellationToken.None,
         };
     }
 

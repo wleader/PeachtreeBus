@@ -1,9 +1,9 @@
 ﻿using Microsoft.Extensions.Logging;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
-using PeachtreeBus.Core.Tests.Fakes;
 using PeachtreeBus.Errors;
 using PeachtreeBus.Tasks;
+using PeachtreeBus.Testing;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
@@ -13,12 +13,12 @@ namespace PeachtreeBus.Core.Tests.Errors;
 [TestClass]
 public class CircuitBreakerFixture
 {
-    private CircuitBreaker _breaker = default!;
+    private CircuitBreaker _breaker = null!;
     private readonly Mock<ILogger<CircuitBreaker>> _log = new();
     private readonly Mock<IDelayFactory> _delayFactory = new();
-    private readonly FakeClock _clock = new();
+    private readonly MockSystemClock _clock = new();
 
-    private readonly CircuitBreakerConfiguraton _config =
+    private readonly CircuitBreakerConfiguration _config =
         new()
         {
             FriendlyName = "Default Breaker",
@@ -41,9 +41,9 @@ public class CircuitBreakerFixture
         _clock.Reset();
 
         _delayFactory.Setup(d => d.Delay(It.IsAny<TimeSpan>(), It.IsAny<CancellationToken>()))
-            .Returns((TimeSpan s, CancellationToken _) => Task.CompletedTask);
+            .Returns((TimeSpan _, CancellationToken _) => Task.CompletedTask);
 
-        // because the _delay factory above matches time to faulted, if its not
+        // because the _delay factory above matches time to faulted, if it's not
         // different from the other two, the tests are broken.
         Assert.AreNotEqual(_config.TimeToFaulted, _config.FaultedDelay, "Invalid Test Setup");
         Assert.AreNotEqual(_config.TimeToFaulted, _config.ArmedDelay, "Invalid Test Setup");
@@ -51,7 +51,7 @@ public class CircuitBreakerFixture
         _breaker = new(
             _delayFactory.Object,
             _log.Object,
-            _clock,
+            _clock.Object,
             _config);
     }
 
@@ -89,7 +89,7 @@ public class CircuitBreakerFixture
         await ClearBreaker();
         _delayFactory.Invocations.Clear();
         _breaker.Guard(() => { });
-        _delayFactory.Verify(f => f.Delay(TimeSpan.Zero, default), Times.Once);
+        _delayFactory.Verify(f => f.Delay(TimeSpan.Zero, CancellationToken.None), Times.Once);
     }
 
     [TestMethod]
@@ -106,10 +106,10 @@ public class CircuitBreakerFixture
     public async Task Given_BreakerCleared_When_Cancel_Then_BreakerIsCleared()
     {
         // a cancellation exception should not trigger a fault or arming.
-        static Task Cancellable(CancellationToken token) { return Task.Delay(TimeSpan.FromMinutes(1), token); }
+        static Task CancellableDelay(CancellationToken token) { return Task.Delay(TimeSpan.FromMinutes(1), token); }
         var tokenSource = new CancellationTokenSource();
-        var task = _breaker.Guard(Cancellable, tokenSource.Token);
-        tokenSource.Cancel();
+        var task = _breaker.Guard(CancellableDelay, tokenSource.Token);
+        await tokenSource.CancelAsync();
         await Assert.ThrowsExactlyAsync<TaskCanceledException>(() => task);
         Then_BreakerIsCleared();
     }
@@ -127,9 +127,9 @@ public class CircuitBreakerFixture
     [TestMethod]
     public async Task When_CancellableReturnFailure_Then_Throws_And_BreakerIsArmed()
     {
-        static Task<int> Fail(CancellationToken token) { throw new TestException(); }
+        static Task<int> Fail() { throw new TestException(); }
         await Assert.ThrowsExactlyAsync<TestException>(
-            () => _breaker.Guard((t) => Fail(t), default));
+            () => _breaker.Guard(_ => Fail(), CancellationToken.None));
         Then_BreakerIsArmed();
     }
 
@@ -147,7 +147,7 @@ public class CircuitBreakerFixture
     {
         static Task Fail(CancellationToken token) { throw new TestException(); }
         await Assert.ThrowsExactlyAsync<TestException>(
-            () => _breaker.Guard(Fail, default));
+            () => _breaker.Guard(Fail, CancellationToken.None));
         Then_BreakerIsArmed();
     }
 
@@ -163,7 +163,7 @@ public class CircuitBreakerFixture
     public async Task When_CancellableSucceed_Then_NoThrows_AndBreakerIsCleared()
     {
         static Task Succeed(CancellationToken token) { return Task.CompletedTask; }
-        await _breaker.Guard(Succeed, default);
+        await _breaker.Guard(Succeed, CancellationToken.None);
         Then_BreakerIsCleared();
     }
 
@@ -179,7 +179,7 @@ public class CircuitBreakerFixture
     public async Task When_CancellableSucceed_Then_Result_AndBreakerIsCleared()
     {
         static Task<int> Succeed(CancellationToken token) { return Task.FromResult(3); }
-        Assert.AreEqual(3, await _breaker.Guard(Succeed, default));
+        Assert.AreEqual(3, await _breaker.Guard(Succeed, CancellationToken.None));
         Then_BreakerIsCleared();
     }
 
@@ -226,7 +226,7 @@ public class CircuitBreakerFixture
         // when the breaker gets armed, if there is no success before
         // TimeToFaulted, it will go to a Faulted state.
         // if a success happens before then, the after TimeToFaulted,
-        // it should not go into a the faulted state.
+        // it should not go into the faulted state.
         await CauseFault();
         await ClearBreaker();
         //_progressToFaulted.SetResult();
@@ -240,15 +240,15 @@ public class CircuitBreakerFixture
         await CauseFault();
         Then_BreakerIsArmed();
         
-        _clock.Returns(firstFailureTime.Add(_config.TimeToFaulted).AddSeconds(-1));
+        _clock.UtcNow = firstFailureTime.Add(_config.TimeToFaulted).AddSeconds(-1);
         await CauseFault();
         Then_BreakerIsArmed();
 
-        _clock.Returns(firstFailureTime.Add(_config.TimeToFaulted));
+        _clock.UtcNow = firstFailureTime.Add(_config.TimeToFaulted);
         await CauseFault();
         Then_BreakerIsFaulted();
 
-        _clock.Returns(firstFailureTime.AddSeconds(1));
+        _clock.UtcNow = firstFailureTime.AddSeconds(1);
         await CauseFault();
         Then_BreakerIsFaulted();
     }
@@ -259,7 +259,7 @@ public class CircuitBreakerFixture
         // when there is no success for the configured 
         // TimeToFaulted then the breaker becomes faulted.
         await CauseFault();
-        _clock.Returns(_clock.UtcNow.Add(_config.TimeToFaulted));
+        _clock.UtcNow = _clock.UtcNow.Add(_config.TimeToFaulted);
         await CauseFault();
     }
 

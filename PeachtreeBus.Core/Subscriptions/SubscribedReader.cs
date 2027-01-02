@@ -4,11 +4,12 @@ using PeachtreeBus.Data;
 using PeachtreeBus.Serialization;
 using PeachtreeBus.Telemetry;
 using System;
+using System.Threading;
 using System.Threading.Tasks;
+using PeachtreeBus.Exceptions;
 
 namespace PeachtreeBus.Subscriptions
 {
-
     /// <summary>
     /// Defines an interface for reading and updating subscription messages.
     /// </summary>
@@ -17,11 +18,12 @@ namespace PeachtreeBus.Subscriptions
         /// <summary>
         /// Gets one message and deserializes it and its headers into a message context.
         /// </summary>
-        /// <param name="queueId"></param>
+        /// <param name="cancellationToken"></param>
         /// <returns></returns>
-        Task<SubscribedContext?> GetNext(SubscriberId subscriberId);
-        Task Complete(SubscribedContext subsriptionContext);
-        Task Fail(SubscribedContext subsriptionContext, Exception ex);
+        Task<Result<SubscribedContext>> GetNext(CancellationToken cancellationToken = default);
+        Task Complete(SubscribedContext subscriptionContext);
+        Task Fail(SubscribedContext subscriptionContext, Exception ex);
+        Task FailImmediately(UnusableResult<SubscribedContext> result);
     }
 
     /// <summary>
@@ -35,108 +37,130 @@ namespace PeachtreeBus.Subscriptions
         ISystemClock clock,
         ISubscribedFailures failures,
         ISubscribedRetryStrategy retryStrategy,
-        IClassNameService classNameService)
+        IClassNameService classNameService,
+        ISubscriptionData subscriptionData)
         : ISubscribedReader
     {
-        private readonly IBusDataAccess _dataAccess = dataAccess;
-        private readonly ISerializer _serializer = serializer;
-        private readonly ILogger<SubscribedReader> _log = log;
-        private readonly IMeters _meters = meters;
-        private readonly ISystemClock _clock = clock;
-        private readonly ISubscribedFailures _failures = failures;
-        private readonly ISubscribedRetryStrategy _retryStrategy = retryStrategy;
-        private readonly IClassNameService _classNameService = classNameService;
-
         /// <summary>
         /// Completes a subscribed message
         /// </summary>
-        /// <param name="context"></param>
+        /// <param name="subscriptionContext"></param>
         /// <returns></returns>
-        public async Task Complete(SubscribedContext context)
+        public async Task Complete(SubscribedContext subscriptionContext)
         {
-            context.Data.Completed = _clock.UtcNow;
-            _meters.CompleteMessage();
-            await _dataAccess.CompleteMessage(context.Data);
+            subscriptionContext.Data.Completed = clock.UtcNow;
+            meters.CompleteMessage();
+            await dataAccess.CompleteMessage(subscriptionContext.Data);
         }
 
         /// <summary>
-        /// Failes a subscribed message
+        /// Fails a subscribed message
         /// </summary>
-        /// <param name="context"></param>
+        /// <param name="subscriptionContext"></param>
         /// <param name="exception"></param>
         /// <returns></returns>
-        public async Task Fail(SubscribedContext context, Exception exception)
+        public async Task Fail(SubscribedContext subscriptionContext, Exception exception)
         {
-            context.Data.Retries++;
-            context.Headers.ExceptionDetails = exception.ToString();
-            context.Data.Headers = context.Headers;
+            subscriptionContext.Data.Retries++;
+            subscriptionContext.Headers.ExceptionDetails = exception.ToString();
+            subscriptionContext.Data.Headers = subscriptionContext.Headers;
 
-            var retryResult = _retryStrategy.DetermineRetry(context, exception, context.Data.Retries);
+            var retryResult = retryStrategy.DetermineRetry(subscriptionContext, exception, subscriptionContext.Data.Retries);
 
             if (retryResult.ShouldRetry)
             {
-                context.Data.NotBefore = _clock.UtcNow.Add(retryResult.Delay);
-                _log.MessageWillBeRetried(context.Data.MessageId, context.SubscriberId, context.Data.NotBefore);
-                _meters.RetryMessage();
-                await _dataAccess.UpdateMessage(context.Data);
+                subscriptionContext.Data.NotBefore = clock.UtcNow.Add(retryResult.Delay);
+                log.MessageWillBeRetried(subscriptionContext.Data.MessageId, subscriptionContext.SubscriberId, subscriptionContext.Data.NotBefore);
+                meters.RetryMessage();
+                await dataAccess.UpdateMessage(subscriptionContext.Data);
             }
             else
             {
-                _log.MessageFailed(context.Data.MessageId, context.SubscriberId);
-                context.Data.Failed = _clock.UtcNow;
-                _meters.FailMessage();
-                await _dataAccess.FailMessage(context.Data);
-                await _failures.Failed(context, context.Message, exception);
+                log.MessageFailed(subscriptionContext.Data.MessageId, subscriptionContext.SubscriberId);
+                subscriptionContext.Data.Failed = clock.UtcNow;
+                meters.FailMessage();
+                await dataAccess.FailMessage(subscriptionContext.Data);
+                await failures.Failed(subscriptionContext, subscriptionContext.Message, exception);
             }
+        }
+        
+        public async Task FailImmediately(UnusableResult<SubscribedContext> result)
+        {
+            var data = result.Value.Data;
+            log.MessageFailed(data.MessageId, data.SubscriberId);
+            
+            // create headers that can be serialized if needed.
+            var headers = data.Headers.IsSuccess ? data.Headers.Value : new();
+            // update the exception details,
+            var exception = new UnprocessableSubscribedMessageException(
+                data.MessageId,
+                data.SubscriberId,
+                result.Failure.Message,
+                result.Failure.GetException());
+            headers.ExceptionDetails = exception.ToString();
+            // update the data row.
+            data.Headers = headers;
+            data.Failed = clock.UtcNow;
+            meters.FailMessage();
+            await dataAccess.FailMessage(data);
+            await failures.Failed(result.Value, result.Value.Message, exception);
         }
 
         /// <summary>
         /// Reads an eligible subscribed message.
         /// </summary>
-        /// <param name="subscriberId"></param>
+        /// <param name="cancellationToken"></param>
         /// <returns></returns>
-        public async Task<SubscribedContext?> GetNext(SubscriberId subscriberId)
+        public async Task<Result<SubscribedContext>> GetNext(CancellationToken cancellationToken = default)
         {
             // get a message.
-            // if it retuned null there is no message to pocess currently.
-            var subscriptionMessage = await _dataAccess.GetPendingSubscribed(subscriberId);
-            if (subscriptionMessage == null) return null;
+            // if it returned null there is no message to process currently.
+            var message
+                = await dataAccess.GetPendingSubscribed(subscriptionData.CurrentSubscriberIds);
+            if (message == null) return new NoResult<SubscribedContext>();
 
             var context = new SubscribedContext()
             {
-                Data = subscriptionMessage,
+                Data = message,
                 Message = null!,
+                CancellationToken = cancellationToken,
             };
 
-            if (context.Headers is null)
+            if (message.Headers.IsFailure)
             {
-                _log.HeaderNotDeserializable(subscriptionMessage.MessageId, subscriberId);
-                // this might not work, The body might deserialize but there won't be an
-                // IHandleMessages<System.Object> so it won't get handled. This really just gives
-                // us a chance to get farther and log more about the bad message.
-                // this message woulld proably have to be removed from the database by hand?
-                context.Data.Headers = new() { MessageClass = ClassName.Default };
+                if (message.Headers.Failure is ExceptionFailure efr)
+                {
+                    log.HeaderDeserializeException(message.MessageId, message.SubscriberId, efr.Exception);
+                }
+                else
+                {
+                    log.HeaderNotDeserializable(message.MessageId, message.SubscriberId);
+                }
+                
+                return new UnusableResult<SubscribedContext>(
+                    new MessageFailure("Invalid Headers", message.Headers.Failure),
+                    context);
             }
 
             // Deserialize the message.
-            var messageType = _classNameService.GetTypeForClassName(context.MessageClass);
+            var messageType = classNameService.GetTypeForClassName(context.MessageClass);
             if (messageType is null)
             {
-                _log.MessageClassNotRecognized(
+                log.MessageClassNotRecognized(
                     context.MessageClass,
                     context.MessageId,
-                    subscriberId);
-
-                return context;
+                    context.SubscriberId);
+                return new UnusableResult<SubscribedContext>("Message Class Not Recognized", context);
             }
 
             try
             {
-                context.Message = _serializer.Deserialize(subscriptionMessage.Body, messageType);
+                context.Message = serializer.Deserialize(message.Body, messageType);
             }
             catch (Exception ex)
             {
-                _log.BodyNotDeserializable(subscriptionMessage.MessageId, subscriberId, ex);
+                log.BodyNotDeserializable(message.MessageId, context.SubscriberId, ex);
+                return new UnusableResult<SubscribedContext>(ex, context);
             }
 
             return context;

@@ -24,6 +24,11 @@ public interface IRegistrationProvider
     void RegisterSpecialized();
 }
 
+public interface IRegisterBusDataAccess
+{
+    void Register(IRegistrationProvider provider);
+}
+
 public class RegisterComponents(IRegistrationProvider provider)
 {
     public void Register(IBusConfiguration busConfiguration, List<Assembly>? assemblies = null)
@@ -49,10 +54,9 @@ public class RegisterComponents(IRegistrationProvider provider)
         provider.RegisterSingleton<IMeters, Meters>();
         provider.RegisterSingleton<IAlwaysRunTracker, AlwaysRunTracker>();
         provider.RegisterScoped<IShareObjectsBetweenScopes, ShareObjectsBetweenScopes>();
-        provider.RegisterSingleton<IDapperTypesHandler, DapperTypesHandler>();
-        provider.RegisterScoped<IBusDataAccess, DapperDataAccess>();
+        provider.RegisterScoped<ISharedDatabaseFactory, SharedDatabaseFactory>();
+        provider.RegisterSingleton<ISqlMapper, SqlMapper>();
         provider.RegisterScoped<IDapperMethods, DapperMethods>();
-        provider.RegisterScoped<ISqlConnectionFactory, SqlConnectionFactory>();
         provider.RegisterSingleton<IProvideDbConnectionString, ProvideDbConnectionString>();
         provider.RegisterSingleton<IRunStartupTasks, RunStarupTasks>();
         provider.RegisterScoped<IStarters, Starters>();
@@ -118,6 +122,8 @@ public class RegisterComponents(IRegistrationProvider provider)
         provider.RegisterScoped<IProcessSubscribedEstimator, ProcessSubscribedEstimator>();
         provider.RegisterSingleton<ICircuitBreakerProvider, CircuitBreakerProvider>();
         provider.RegisterSingleton<ICircuitBreakerConfigurationProvider, CircuitBreakerConfigurationProvider>();
+        provider.RegisterSingleton<ISubscriptionData, SubscriptionData>();
+        provider.RegisterScoped<ISubscriptionManager, SubscriptionManager>();
     }
 
     private void RegisterConditional(IBusConfiguration busConfiguration)

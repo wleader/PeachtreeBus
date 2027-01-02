@@ -5,5 +5,5 @@ namespace PeachtreeBus.Subscriptions;
 
 public interface IHandleFailedSubscribedMessages
 {
-    Task Handle(ISubscribedContext context, object message, Exception exception);
+    Task Handle(ISubscribedContext context, object? message, Exception exception);
 }

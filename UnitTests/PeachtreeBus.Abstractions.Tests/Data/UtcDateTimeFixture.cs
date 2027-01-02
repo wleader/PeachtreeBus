@@ -1,6 +1,7 @@
 ﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
 using PeachtreeBus.Data;
 using System;
+using System.Globalization;
 using System.Text.Json;
 
 namespace PeachtreeBus.Abstractions.Tests.Data;
@@ -11,8 +12,8 @@ public class UtcDateTimeFixture
     [TestMethod]
     public void Given_UnspecifiedDateTime_When_Constructor_Then_Throws()
     {
-        Func<UtcDateTime> func = new(() => new UtcDateTime(DateTime.SpecifyKind(DateTime.Now, DateTimeKind.Unspecified)));
-        Assert.ThrowsException<ArgumentException>(() => func());
+        UtcDateTime Func() => new(DateTime.SpecifyKind(DateTime.Now, DateTimeKind.Unspecified));
+        Assert.ThrowsExactly<ArgumentException>(() => Func());
     }
 
     [TestMethod]
@@ -67,5 +68,14 @@ public class UtcDateTimeFixture
         var expected = original.ToString();
         UtcDateTime utcOriginal = original;
         Assert.AreEqual(expected, utcOriginal.ToString());
+    }
+
+    [TestMethod]
+    public void Given_FormatString_When_ToString_Then_Result()
+    {
+        var original = DateTime.UtcNow;
+        var expected = original.ToString("O");
+        UtcDateTime utcOriginal = original;
+        Assert.AreEqual(expected, utcOriginal.ToString("O"));
     }
 }

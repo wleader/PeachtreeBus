@@ -1,5 +1,58 @@
 ## What's Old
 
+### July 14th 2025
+The Dependency Injection Scopes Release
+
+Changes:
+* IWrappedScope and IWrappedScopeFactory have been replaced with IScopeFactory, IServiceProviderAccessor and IServiceProvider. This may cause upgrading users to have to make some code changes if they were using these interfaces.
+* Some project Restructuring. The SimpleInjector and MicrosoftDependencyInjection packages have been reworked to better share code and tests, though this should be mostly transparent to users.
+* Unit Test projects and Example Projects have been moved into sub folders.
+* Enhancements to The Task Management System (mostly making the code easier to unit test.)
+* Fixed https://github.com/wleader/PeachtreeBus/issues/32 - High CPU usage when idle.
+* Fixed https://github.com/wleader/PeachtreeBus/issues/33 - Missing error handling on Estimators (and code called by Task Starters.)
+
+### June 11th 2025
+The Microsoft Dependency Injection Release
+
+There have been a few updates since April:
+
+* 0.11.1 - Allow Underscores in Saga Names.
+* 0.11.2 - Messages for sagas that have not been started or have completed no longer throw. They now log an Info level message.
+* 0.11.3 - Creation of the MessageInterfaces assembly/package. Fixed an issue with the messaging tags for telemetry.
+* 0.11.4 - Reworked the 'main' loop to auto-scale the number of Tasks that are running based on how many messages are available to be processed (up to a maximum).
+* 0.11.5 - Added the IRunStartupTasks interface which can be replaced in the DI Container to enable users to unit test their Main() code that would run PeachtreeBus. ISharedDatabase can now have its connection set allowing IQueueWriter or ISubscribedPublisher to write using an existing database connection. (Useful for Send-Only operations).
+* 0.11.6 - Creation of the PeachtreeBus.MicrosoftDependencyInjection assembly/package. This offers extensions to make it easy to register PeachtreeBus with an IServiceCollection, or even run it as an IHostedService when using Microsoft.Extensions.Hosting.
+
+### April 1st 2025
+The 'Enterprise' Update
+
+Oh-Baby! this is a big one. I feel bad for anyone upgrading from 0.10.5.(which as far as I know is only me at this time.) A lot has changed. Here is a summary:
+
+* Simplified some SQL operations to make selecting the next message simpler.
+* Constraints and Indexes on tables are now named.
+* A priority can be supplied when sending or publishing a message. Higher priority messages get selected first, presuming they meet other requirements such as the 'not-before' time.
+* Some vulnerable 3rd party packages have been updated.
+* The Dapper code internally now no longer attempts to set a Dapper.SqlMapper.TypeHandler for System.DateTime, in case users want to manage the mapping for System.DateTime themselves. PeachtreeBus now uses an internal PeachtreeBus.Data.UtcDateTime data type, and all the time values it stores in the database are stored as UTC values.
+* Priority and other header values are exposed via the Context objects.
+* Lots of things have strong types now instead of just being a System.String. SchemaName, QueueName, SagaName, and more.
+* Users can supply an IRetryStrategy to the DI Container to control message retries.
+* The library now targets .NET 8.0. Older versions, and .NET Standard 2.1 are no longer targeted.
+* Publishing subscribed messages is now a single database operation and is much faster.
+* Subscription 'Category' has been renamed to 'Topic'. This a more common terminology.
+* There is a new configuration scheme in place. Users of the library now create a new PeachtreeBus.BusConfiguration object to configure everything.
+* Contexts all have interfaces now.
+* Outgoing messages now have support for Pipelines allowing running custom code before or after messages are sent.
+* Anything that user code should have to reference has been moved into the PeachtreeBus.Abstractions assembly/package. This allows writing code that interacts with PeachtreeBus, but without creating a dependency on the Core Library, and its dependencies.
+* Messages now have 'UserHeaders', which is really just a System.Collections.Generic.Dictionary<string,string> that is saved in the message headers.
+* Support for Telemetry systems via System.Diagnostics.Tracing, and System.Diagnostics.Metrics. This means that if you create a listener for the Tracing and Metrics sources, you can collect and direct this data. The Example application has code that can set up an OpenTelemetry Exporter. The names for spans and metrics attempts to follow established conventions for messaging platforms.
+* Telemetry Context Propagation means that when one message causes another message, those messages will be automatically linked in Telemetry data. You can control this by specifying a new Conversation when sending or publishing.
+* The Topic is now part of the subscribed message tables. This is used for setting attributes in received message telemetry, but it's also just nicer to look at when peeking at the tables directly.
+* DataAccess activity tracing can be used to measure and observe the performance of SQL Server activities from PeachtreeBus.
+* Sagas have a MetaData column in the Saga Data tables. Currently, this just contains the time the Saga instance was created and the last time a message was handled. It does not affect message processing, but may be useful when investigating if a defect in a user's saga code causes the saga to never complete and delete the row in the saga data table.
+* Like previous releases, more and better test coverage.
+* 20% Cooler than the previous release.
+* Yes, I am aware that this is an April 1st release. How could I not?
+
 ### August 1st 2024
 Connect On Demand Update 
 
@@ -38,7 +91,7 @@ There was also a change to the QueueContext and SubscribedContext object to redu
 
 Notice that the Minor version number has changed. Things are just different enough that a little bit of caution is warranted when taking this update.
 
-### Fabruary 25th, 2024
+### February 25th, 2024
 
 Packages Update 0.9.10
 
@@ -100,7 +153,7 @@ Referenced packages have been updated.
 
 Use of ApplicationException has been replaced with Library specific exceptions, You probably were not catching these before so you probably won't notice a difference in behavior here.
 
-The big change is the change to using Microsoft.Extensions.Logging, and the use of structured logging internally. This means that your DI container will need to povide a Microsoft.Extensions.Logging.ILogger<>. This change should result in a tiny performance improvement, since logging code will waste less effort generating strings that go unused. You'll have better control over how much logging you want to capture from the library, since the Microsoft Logging Extensions give pretty good control over what namespaces you want to record log messages from.
+The big change is the change to using Microsoft.Extensions.Logging, and the use of structured logging internally. This means that your DI container will need to provide a Microsoft.Extensions.Logging.ILogger<>. This change should result in a tiny performance improvement, since logging code will waste less effort generating strings that go unused. You'll have better control over how much logging you want to capture from the library, since the Microsoft Logging Extensions give pretty good control over what namespaces you want to record log messages from.
 
 ### March 5th, 2022
 

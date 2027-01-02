@@ -3,11 +3,13 @@ using PeachtreeBus.DatabaseSharing;
 using PeachtreeBus.Queues;
 using PeachtreeBus.Subscriptions;
 using System;
+using System.Threading;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace PeachtreeBus;
 
 /// <summary>
-/// An interface for code that creates an IQueueWriter or ISubscribedPulisher that is properly configured
+/// An interface for code that creates an IQueueWriter or ISubscribedPublisher that is properly configured
 /// to use an existing Database Connection, and creates all needed dependencies within an existing scope.
 /// </summary>
 public interface ISendOnlyFactory
@@ -34,13 +36,13 @@ public interface ISendOnlyFactory
 public class SendOnlyFactory
     : ISendOnlyFactory
 {
-    private IServiceProviderAccessor? _accessor = null;
-    private readonly object LockObj = new();
+    private IServiceProviderAccessor? _accessor;
+    private readonly Lock _lockObj = new();
 
     private void SetupOnce(IServiceProvider serviceProvider, SqlConnection connection, SqlTransaction? transaction)
     {
         // use a lock just in cas
-        lock (LockObj)
+        lock (_lockObj)
         {
             if (_accessor is not null)
                 return;
