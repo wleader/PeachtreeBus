@@ -3,58 +3,39 @@ A Message Bus Library
 
 ## What's New
 
-### July 14th 2025
-The Dependency Injection Scopes Release
+### January 1st 2027
 
-Changes:
-* IWrappedScope and IWrappedScopeFactory have been replaced with IScopeFactory, IServiceProviderAccessor and IServiceProvider. This may cause upgrading users to have to make some code changes if they were using these interfaces.
-* Some project Restructuring. The SimpleInjector and MicrosoftDependencyInjection packages have been reworked to better share code and tests, though this should be mostly transparent to users.
-* Unit Test projects and Example Projects have been moved into sub folders.
-* Enhancements to The Task Management System (mostly making the code easier to unit test.)
-* Fixed https://github.com/wleader/PeachtreeBus/issues/32 - High CPU usage when idle.
-* Fixed https://github.com/wleader/PeachtreeBus/issues/33 - Missing error handling on Estimators (and code called by Task Starters.)
+It's been a while, but its finally time for a new release, and this one is a big deal.
+First off, since I know that this code is out there in use by actual business users, it needs a 1.0 release now. It's no longer pre-release. What else has changed?
 
-### June 11th 2025
-The Microsoft Dependency Injection Release
+#### PostgreSQL 
+The biggest part of the work was bringing support for PostgreSQL as the database server. A lot of things got shuffled around and re-factored to make this happen. All the same DB tests that were in place for Microsoft SQL Server and also in place for PostgreSQL. I am very confident that things work exactly the same no matter which database you use.
 
-There have been a few updates since April:
+#### SimpleInjector
+We've dropped support for SimpleInjector. As much love as I have for SimpleInjector, the reality is that Microsoft.Extensions.DependencyInjection is becoming the de facto standard, and I don't have the time to support both. There's some weird little edge cases that make it hard have one codebase that easily works on both.
 
-* 0.11.1 - Allow Underscores in Saga Names.
-* 0.11.2 - Messages for sagas that have not been started or have completed no longer throw. They now log an Info level message.
-* 0.11.3 - Creation of the MessageInterfaces assembly/package. Fixed an issue with the messaging tags for telemetry.
-* 0.11.4 - Reworked the 'main' loop to auto-scale the number of Tasks that are running based on how many messages are available to be processed (up to a maximum).
-* 0.11.5 - Added the IRunStartupTasks interface which can be replaced in the DI Container to enable users to unit test their Main() code that would run PeachtreeBus. ISharedDatabase can now have its connection set allowing IQueueWriter or ISubscribedPublisher to write using an existing database connection. (Useful for Send-Only operations).
-* 0.11.6 - Creation of the PeachtreeBus.MicrosoftDependencyInjection assembly/package. This offers extensions to make it easy to register PeachtreeBus with an IServiceCollection, or even run it as an IHostedService when using Microsoft.Extensions.Hosting.
+#### Package Changes
+Since this update meant pulling the existing Microsoft SQL code out of PeachtreeBus.Core, that required a new package, PeachtreeBus.MsSql. 
+Like wise that meant a new package for PostgreSQL, PeachtreeBus.PostgreSql.
+Since I like Entity Framework Core, the existing PeachtreeBus.EntityFrameworkCore package needed to be reworked too into two new packages: PeachtreeBus.MsSql.EfCore, and PeachtreeBus.PostgreSql.EfCore. 
+Honestly though the these Entity Framework Core packages are just a convenience, that shows how to declare a DbContext that works with PeachtreeBus.
 
-### April 1st 2025
-The 'Enterprise' Update
+#### Test Containers
+The Data Access tests now make use of TestContainers (https://testcontainers.com/?language=dotnet). Which means that the tests automatically start and configure Microsoft SQL server or PostgreSQL via containers before running the tests. You'll need Podman (https://podman.io/) or another Docker API compatible container provider if you want to run these tests yourself.
 
-Oh-Baby! this is a big one. I feel bad for anyone upgrading from 0.10.5.(which as far as I know is only me at this time.) A lot has changed. Here is a summary:
+#### Aspire
+The Example Applications are now setup with Aspire, meaning you can for the most part, clone the repo, open it in your favorite IDE, and run PeachtreeBus.Example.AppHost and see a demo run. This too makes use of containers for the Database servers so its also making use of Podman.
 
-* Simplified some SQL operations to make selecting the next message simpler.
-* Constraints and Indexes on tables are now named.
-* A priority can be supplied when sending or publishing a message. Higher priority messages get selected first, presuming they meet other requirements such as the 'not-before' time.
-* Some vulnerable 3rd party packages have been updated.
-* The Dapper code internally now no longer attempts to set a Dapper.SqlMapper.TypeHandler for System.DateTime, in case users want to manage the mapping for System.DateTime themselves. PeachtreeBus now uses an internal PeachtreeBus.Data.UtcDateTime data type, and all the time values it stores in the database are stored as UTC values.
-* Priority and other header values are exposed via the Context objects.
-* Lots of things have strong types now instead of just being a System.String. SchemaName, QueueName, SagaName, and more.
-* Users can supply an IRetryStrategy to the DI Container to control message retries.
-* The library now targets .NET 8.0. Older versions, and .NET Standard 2.1 are no longer targeted.
-* Publishing subscribed messages is now a single database operation and is much faster.
-* Subscription 'Category' has been renamed to 'Topic'. This a more common terminology. 
-* There is a new configuration scheme in place. Users of the library now create a new PeachtreeBus.BusConfiguration object to configure everything.
-* Contexts all have interfaces now.
-* Outgoing messages now have support for Pipelines allowing running custom code before or after messages are sent.
-* Anything that user code should have to reference has been moved into the PeachtreeBus.Abstractions assembly/package. This allows writing code that interacts with PeachtreeBus, but without creating a dependency on the Core Library, and its dependencies.
-* Messages now have 'UserHeaders', which is really just a System.Collections.Generic.Dictionary<string,string> that is saved in the message headers. 
-* Support for Telemetry systems via System.Diagnostics.Tracing, and System.Diagnostics.Metrics. This means that if you create a listener for the Tracing and Metrics sources, you can collect and direct this data. The Example application has code that can set up an OpenTelemetry Exporter. The names for spans and metrics attempts to follow established conventions for messaging platforms.
-* Telemetry Context Propagation means that when one message causes another message, those messages will be automatically linked in Telemetry data. You can control this by specifying a new Conversation when sending or publishing.
-* The Topic is now part of the subscribed message tables. This is used for setting attributes in received message telemetry, but it's also just nicer to look at when peeking at the tables directly.
-* DataAccess activity tracing can be used to measure and observe the performance of SQL Server activities from PeachtreeBus.
-* Sagas have a MetaData column in the Saga Data tables. Currently, this just contains the time the Saga instance was created and the last time a message was handled. It does not affect message processing, but may be useful when investigating if a defect in a user's saga code causes the saga to never complete and delete the row in the saga data table.
-* Like previous releases, more and better test coverage.
-* 20% Cooler than the previous release.
-* Yes, I am aware that this is an April 1st release. How could I not?
+#### Subscriptions
+The subscriptions system has changed a good bit. Each process can now have multiple subscriptions where each subscription is a topic and a subscriber ID. Subscriber IDs are now 64 character free-form names instead of GUID only values. You can still use random values, but if you don't want to, it makes it a lot better when looking at the subscriptions table to understand what is subscribed to what. 
+
+#### Cancellation Tokens
+The Context types now have a Cancellation Token if you want to check it. Its really only set if the application is shutting down. Chances are you don't want to have any long-running message handlers anyway, as that represents a long-running database transaction, which is ++ungood. Handers ideally will finish their task quickly and return, so the DB Transaction can commit. You shouldn't need a token, but if you want one, you can get one. 
+
+#### Fixes and reliability improvements
+- Detection of Invalid headers, unknown message types, and body deserialization failures has been improved meaning it should be much less likely to end up with a stuck message in a pending queue. These conditions now result in the message failing immediately. These failures still cause the IHandleFailedQueueMessages and IHandleFailedSubscribedMessages code to run if you are using that. There just won't be any retried before it gets to that. 
+
+Happy New Year, Friends!
 
 ### What's Old
 You can also read the [Old News](WhatsOld.md) if you like.
