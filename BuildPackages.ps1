@@ -21,6 +21,7 @@ if ($LASTEXITCODE -ne 0) {
 dotnet build $solutionPath `
     --configuration Release `
     --nologo `
+    "-p:BuildInParallel=false" `
     "-p:Version=$Version" `
     "-p:PackageVersion=$Version" `
     "-p:FileVersion=$Version" `
